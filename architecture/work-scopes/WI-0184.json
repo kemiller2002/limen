@@ -1,0 +1,12 @@
+{
+  "workItem": "WI-0184",
+  "reference": "kemiller2002/limen#107; visual-engineering UI-LAYOUT-INTERACTION@1.0.0; supersedes #109, whose WI-0174 collided with main's WI-0174",
+  "placement": "CI wiring only. The Pages workflow's build job, which already builds and smoke-tests the site, additionally runs `npm run ui:conformance` (test/ui-conformance, added by WI-0183) as a blocking step after the existing checks, installs Playwright without saving it exactly as ci.yml does, and uploads the evidence. The build job moves to ubuntu-24.04 because Playwright 1.56.1 cannot install Chromium on ubuntu 26.04 (ubuntu-latest), as WI-0176 did for ci.yml. Nothing is disabled or loosened; deploy still needs build.",
+  "guardrail": true,
+  "paths": [
+    "architecture/work-scopes/WI-0184.json",
+    ".github/workflows/pages.yml"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}

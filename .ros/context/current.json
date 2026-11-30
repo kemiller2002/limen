@@ -4,7 +4,7 @@
   "repository": "limen",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-08-21T21:37:39.495Z",
-  "updatedAt": "2026-11-30T08:48:36Z",
+  "updatedAt": "2026-11-30T13:10:35Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4681,6 +4681,96 @@
         "EXE-20261130T084107525Z-bce532df"
       ],
       "completedAt": "2026-11-30T08:48:36Z"
+    },
+    {
+      "id": "WI-0183",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "site/assets/css/limen.css"
+        },
+        {
+          "type": "implementation",
+          "path": "site/app/main.ts"
+        },
+        {
+          "type": "tests",
+          "path": "test/ui-conformance/site.spec.mjs"
+        },
+        {
+          "type": "tests",
+          "path": "docs/ui-conformance/evidence.json"
+        }
+      ],
+      "updatedAt": "2026-11-30T13:09:54Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T125057391Z-c5689b30"
+      ],
+      "latestCheckpoint": {
+        "id": "dab81a65176f88e0c33f7fa0",
+        "recordedAt": "2026-11-30T13:09:52Z",
+        "executionId": "EXE-20261130T125057391Z-c5689b30",
+        "repository": "limen",
+        "branch": "feat/ui-conformance-2026-11",
+        "commit": "de605ae955bb7c5ddba8f29875f2e4eceb633abb",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/limen"
+        },
+        "remoteBranch": "feat/ui-conformance-2026-11",
+        "remoteCommit": "de605ae955bb7c5ddba8f29875f2e4eceb633abb",
+        "summary": "Suite, site fixes and evidence reapplied on main 7be45ad; baseline 110/159, final 159/159; npm run check 887 pass 0 fail 1 skipped",
+        "nextAction": "Complete WI-0183; start WI-0184 for the Pages CI step",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T13:09:54Z"
+    },
+    {
+      "id": "WI-0184",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": ".github/workflows/pages.yml"
+        },
+        {
+          "type": "tests",
+          "path": "test/guardrails.test.ts"
+        }
+      ],
+      "updatedAt": "2026-11-30T13:10:35Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T131005873Z-94cf01fd"
+      ],
+      "latestCheckpoint": {
+        "id": "9978baeef65828746f9b29c3",
+        "recordedAt": "2026-11-30T13:10:22Z",
+        "executionId": "EXE-20261130T131005873Z-94cf01fd",
+        "repository": "limen",
+        "branch": "feat/ui-conformance-2026-11",
+        "commit": "c14d5cfc03b820cda107d532bbbc172b65ad0e98",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/limen"
+        },
+        "remoteBranch": "feat/ui-conformance-2026-11",
+        "remoteCommit": "c14d5cfc03b820cda107d532bbbc172b65ad0e98",
+        "summary": "Pages build runs ui:conformance as a blocking step on ubuntu-24.04",
+        "nextAction": "Complete WI-0184; open the PR and drive CI green",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T13:10:35Z"
     }
   ]
 }

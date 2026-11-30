@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "limen",
-  "nextSeq": 183,
+  "nextSeq": 185,
   "items": [
     {
       "id": "WI-0001",
@@ -2954,6 +2954,48 @@
       "attachments": [],
       "createdAt": "2026-11-26T03:21:20.211Z",
       "updatedAt": "2026-11-26T03:26:34Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0183",
+      "title": "Adopt UI-LAYOUT-INTERACTION@1.0.0 conformance for the product site: site fixes, test/ui-conformance suite, evidence (GH-107; supersedes #109's WI-0173 which collided with main)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T12:50:52.157Z",
+      "updatedAt": "2026-11-30T13:09:54Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0184",
+      "title": "Guardrail: run the UI conformance suite as a blocking step of the Pages build, pinned to ubuntu-24.04 for Playwright (GH-107; supersedes #109's WI-0174 which collided with main)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T12:50:52.667Z",
+      "updatedAt": "2026-11-30T13:10:35Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
