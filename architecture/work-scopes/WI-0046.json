@@ -1,0 +1,24 @@
+{
+  "workItem": "WI-0046",
+  "reference": "kemiller2002/limen#19; owner authorization for the Echelon completion sprint (WI-0047 is the same item: its codec half is CA-0003, its root half is #61, both already on main)",
+  "placement": "Guardrail — a payload budget for the built WebAssembly guests. The F# guest is already trimmed (WI-0143) and the kernel already loads only the handshake codec (WI-0142). This adds bench/guest-size.ts, bench/guest-budgets.json, scripts/check-guest-budget.ts and a CI step that fail when a guest's payload passes its budget, declares the check in architecture/guardrails.json, and sets InvariantGlobalization in the two minimal guest hosts (the ICU data is about 0.65 MB of cold download the engines never use). No protocol, kernel, Core, engine-logic or dependency change.",
+  "guardrail": true,
+  "paths": [
+    ".ros/**",
+    "architecture/work-scopes/WI-0046.json",
+    "architecture/guardrails.json",
+    "architecture/verify-parity.json",
+    ".github/workflows/ci.yml",
+    "bench/guest-size.ts",
+    "bench/guest-budgets.json",
+    "scripts/check-guest-budget.ts",
+    "test/guest-size.test.ts",
+    "package.json",
+    "guests/minimal/fsharp/Limen.Minimal.Wasm/Limen.Minimal.Wasm.csproj",
+    "guests/minimal/csharp/Limen.Minimal.Wasm/Limen.Minimal.Wasm.csproj",
+    "docs/27-performance-baseline.md",
+    "CHANGELOG.md"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}
