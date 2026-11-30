@@ -185,3 +185,5 @@
 | WI-0180 | Shipped minimal example depends on @echelon-foundry/limen ^0.9.1, not ^0.7.0 | complete |  | medium |
 | WI-0181 | Upgrade to echelon-current 1.43.0 (Praxis 3.26.0) | complete |  | medium |
 | WI-0182 | Update agent docs to Praxis 3.25+ work command forms (backlog-transition --action ready, start/complete --id --occurred-at) | complete |  | medium |
+| WI-0183 | Adopt UI-LAYOUT-INTERACTION@1.0.0 conformance for the product site: site fixes, test/ui-conformance suite, evidence (GH-107; supersedes #109's WI-0173 which collided with main) | ready |  | medium |
+| WI-0184 | Guardrail: run the UI conformance suite as a blocking step of the Pages build, pinned to ubuntu-24.04 for Playwright (GH-107; supersedes #109's WI-0174 which collided with main) | ready |  | medium |
