@@ -1,0 +1,24 @@
+{
+  "doc": "Payload budgets for the built minimal WebAssembly guests (kemiller2002/limen#19, WI-0046), measured on dist-guests/guests/minimal/host/<guest> by `npm run check:guest-budget` after `npm run build:guests`: raw bytes of every file the page can load (the .br and .gz build sidecars excluded), the sum of each file's brotli size, the .wasm bytes alone, and the file count. Each budget is the measured trimmed baseline plus 10%, rounded up to a whole KiB (maxFiles: baseline plus 3). Before trimming, the F# guest was 26.0 MB in 188 requests. Raising a budget needs its own work item saying what grew and why; lowering one after an optimization is encouraged.",
+  "history": [
+    {
+      "workItem": "WI-0046",
+      "change": "Initial guest budgets after the trimmed F# guest (WI-0143) and invariant globalization in both minimal guests. Measured with .NET SDK 10.0.404: F# 5,432,514 raw / 1,855,067 brotli / 29 files; C# 4,735,529 raw / 1,504,477 brotli / 17 files."
+    }
+  ],
+  "root": "dist-guests/guests/minimal/host",
+  "guests": {
+    "fsharp": {
+      "rawBytes": 5976064,
+      "brotliBytes": 2040832,
+      "wasmBytes": 5510144,
+      "maxFiles": 32
+    },
+    "csharp": {
+      "rawBytes": 5209088,
+      "brotliBytes": 1655808,
+      "wasmBytes": 4744192,
+      "maxFiles": 20
+    }
+  }
+}

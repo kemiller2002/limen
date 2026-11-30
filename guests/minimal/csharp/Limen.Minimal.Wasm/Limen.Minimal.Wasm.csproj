@@ -10,6 +10,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Invariant globalization (WI-0046): the engine formats only with the
+         invariant culture, so the ICU data (about 0.65 MB cold download) is not
+         shipped. A consumer engine that needs culture-aware formatting or
+         comparison must not copy this. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <RootNamespace>Limen.Minimal.Wasm</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

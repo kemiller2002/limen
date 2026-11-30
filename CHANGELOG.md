@@ -16,6 +16,18 @@ exhaustive lists.
 
 ## [Unreleased]
 
+- **Guest payload budget (WI-0046, WI-0047, #19).** The F# guest was trimmed
+  in WI-0143 and the kernel's codec and package root in WI-0142 and #61; this
+  closes the two items and keeps them closed.
+  - `npm run check:guest-budget` (a CI step after `build:guests`) fails when a
+    built F# or C# guest passes `bench/guest-budgets.json` in raw bytes,
+    brotli bytes, `.wasm` bytes or file count.
+  - Both minimal guest hosts set `InvariantGlobalization`: their engines
+    format with the invariant culture only, so the ICU data is no longer
+    shipped. F# guest, .NET SDK 10.0.404: 8,144,918 → 5,432,514 raw bytes,
+    2,503,053 → 1,855,067 brotli bytes, 32 → 29 files. Untrimmed (before
+    WI-0143) it was 26.0 MB in 188 requests.
+
 - `limen wasm-check` (EII-A, WI-0177): a read-only static check of a .NET
   guest's built assemblies against the Mono WebAssembly interpreter's
   per-method frame limit (65,535 bytes, dotnet/runtime `transform.c`), whose

@@ -28,6 +28,7 @@
     "check-views.ts": { "consumer": "no", "reason": "Limen's own example and site view contracts." },
     "check-site.ts": { "consumer": "no", "reason": "Limen's own product site build." },
     "check-package.ts": { "consumer": "no", "reason": "Limen's own npm package contents." },
+    "check-guest-budget.ts": { "consumer": "no", "reason": "Limen's own minimal WebAssembly guests' payload budget (bench/guest-budgets.json); a consumer's payload is its own." },
     "check-scope.ts": { "consumer": "no", "reason": "ROS work-item path scope for Limen's own commits; consumers run ROS themselves." }
   },
   "repositoryOnlyRules": {

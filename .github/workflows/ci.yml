@@ -168,6 +168,11 @@ jobs:
       - name: Build the three WebAssembly engines
         run: npm run build:guests
 
+      # WI-0046 (#19): the trimmed F# guest was 26 MB untrimmed. A regression
+      # past bench/guest-budgets.json fails here, before the browser checks.
+      - name: Guest payloads stay within their size budget
+        run: npm run check:guest-budget
+
       - name: Every engine drives every built-in capability in Chromium
         run: npm run smoke:guests
         env:

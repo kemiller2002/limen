@@ -250,6 +250,20 @@ acted on here.
 
    The F# guest is now smaller than the C# guest (6.7 MB in the same run), and
    `npm run smoke:guests` passes all 67 checks, in the page and in a worker.
+   *Budgeted in WI-0046.* `npm run check:guest-budget` measures the built
+   guests in `dist-guests/` and fails CI past `bench/guest-budgets.json`. The
+   minimal guest hosts also set `InvariantGlobalization`, which stops the ICU
+   data shipping. Measured on 2026-11-30 with .NET SDK 10.0.404 (F# guest):
+
+   | | Trimmed (WI-0143) | + invariant globalization |
+   | --- | --- | --- |
+   | Raw bytes, all files | 8,144,918 | 5,432,514 |
+   | Brotli bytes, per file | 2,503,053 | 1,855,067 |
+   | Files | 32 | 29 |
+   | Cold download in the bench (encoded) | 5,893,097 | 5,244,277 |
+
+   The C# guest: 7,448,957 → 4,735,529 raw bytes. A budget is the baseline
+   plus 10%; raising one needs its own work item.
 5. **The minimal consumer loads code it never runs** (WI-0047). Importing
    the package root loads the reference email engine and federation, 30 KB
    raw and 6.5 KB gzipped. The kernel also loads the whole 47.5 KB generated
