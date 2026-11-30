@@ -4,7 +4,7 @@
   "repository": "limen",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-08-21T21:37:39.495Z",
-  "updatedAt": "2026-11-30T08:41:05Z",
+  "updatedAt": "2026-11-30T08:48:36Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4643,24 +4643,44 @@
     {
       "id": "WI-0046",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T08:41:05Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "bench/guest-size.ts"
+        },
+        {
+          "type": "tests",
+          "path": "test/guest-size.test.ts"
+        }
+      ],
+      "updatedAt": "2026-11-30T08:48:36Z",
       "telemetryExecutionIds": [
         "EXE-20261130T084106912Z-55187b71"
-      ]
+      ],
+      "completedAt": "2026-11-30T08:48:36Z"
     },
     {
       "id": "WI-0047",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T08:41:05Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "docs/27-performance-baseline.md"
+        },
+        {
+          "type": "tests",
+          "path": "test/bench-size.test.ts"
+        }
+      ],
+      "updatedAt": "2026-11-30T08:48:36Z",
       "telemetryExecutionIds": [
         "EXE-20261130T084107525Z-bce532df"
-      ]
+      ],
+      "completedAt": "2026-11-30T08:48:36Z"
     }
   ]
 }
