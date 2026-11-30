@@ -272,6 +272,7 @@
     "check:typescript": "node --experimental-strip-types scripts/check-typescript.ts",
     "test:guests:pressure": "node --experimental-strip-types scripts/guest-pressure.ts",
     "build:guests": "node --experimental-strip-types scripts/build-guests-site.ts",
+    "check:guest-budget": "node --experimental-strip-types scripts/check-guest-budget.ts",
     "smoke:guests": "node --experimental-strip-types scripts/smoke-guests.ts",
     "smoke:packs": "npm run build && npm run build:examples && node --experimental-strip-types scripts/smoke-packs.ts",
     "pack:nuget": "node --experimental-strip-types scripts/nuget-packages.ts pack",

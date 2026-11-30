@@ -77,6 +77,7 @@
       "npm run test:guests",
       "npm run check:scope",
       "npm run check:core-budget -- --verify-reference",
+      "npm run check:guest-budget",
       "npm run smoke:guests",
       "npm run smoke:security",
       "npm run smoke:packs",
