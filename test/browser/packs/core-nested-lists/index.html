@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limen nested view lists in a real browser</title>
+</head>
+<body>
+  <!-- Core, not a pack: protocol 1.5 nested view lists (#108). Each question's
+       options are a data-each inside the question's own row, so they sit in
+       its own fieldset. Run by scripts/smoke-packs.ts. -->
+  <ol id="questions">
+    <template data-each="questions" data-key="id">
+      <li>
+        <fieldset>
+          <legend data-text="prompt"></legend>
+          <template data-each="options" data-key="key">
+            <label><input type="radio" data-event="answer" data-bind-name="group" data-bind-checked="chosen"><span data-text="label"></span></label>
+          </template>
+        </fieldset>
+      </li>
+    </template>
+  </ol>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

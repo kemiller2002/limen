@@ -2,23 +2,23 @@
 // GENERATED FILE — DO NOT EDIT. Change the contract and run `npm run contract:generate`.
 // source: contract/core.contract.json
 // unit: limen.core@1
-// contract-fingerprint: sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c
+// contract-fingerprint: sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9
 // generator: limen-contract-gen/1 (typescript-types)
-// content-hash: sha256:b06ff59b5e3fd2c496ec5d3a99583b0804cb28de150bfd8807d202abdc7c4c6c
+// content-hash: sha256:059f92d8d45dae938dcb6af2743e32a9379e8621c7f68bf4994fb3cd1e2356db
 // </auto-generated>
 /** The Limen browser/engine wire contract. Plain JSON-serializable data only. This file is the single source of truth: every language binding is generated from it by tools/contract-gen and must never be edited by hand. */
 
 /** The wire envelope major version. Revision 1.1 added the handshake and the generic capability envelope, both additive. */
 export const PROTOCOL_VERSION = 1 as const;
 
-/** Additive revision within PROTOCOL_VERSION. An engine that understands only 1.0 ignores the handshake and is treated as a legacy engine. 1.2 added form-control state to SemanticEvent; 1.3 added the Http response representation, response headers, credentials and the XSRF binding; 1.4 added OutcomeUnknown{connection-lost}. */
-export const PROTOCOL_MINOR = 4 as const;
+/** Additive revision within PROTOCOL_VERSION. An engine that understands only 1.0 ignores the handshake and is treated as a legacy engine. 1.2 added form-control state to SemanticEvent; 1.3 added the Http response representation, response headers, credentials and the XSRF binding; 1.4 added OutcomeUnknown{connection-lost}; 1.5 added nested view lists (a ViewItem field holding Items). */
+export const PROTOCOL_MINOR = 5 as const;
 
 /** Protocol 1.3. The largest text or base64 response body, in bytes; a larger one is Failure too-large. Larger transfers belong to the transfer profile pack. */
 export const MAX_HTTP_TEXT_BYTES = 8388608 as const;
 
 /** The identity of this generated contract unit, exchanged in the handshake. */
-export const CONTRACT_IDENTITY = { unit: "limen.core", version: 1, fingerprint: "sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c" } as const;
+export const CONTRACT_IDENTITY = { unit: "limen.core", version: 1, fingerprint: "sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9" } as const;
 
 /** Identifies one requested effect so its result can be matched to the question it answers, and a stale answer rejected. */
 export type CorrelationId = string & { readonly __correlationId: unique symbol };
@@ -115,7 +115,8 @@ export type BrowserToEngineMessage =
   | { readonly kind: "LocationChanged"; readonly location: BrowserLocation }
   | { readonly kind: "CapabilityFact"; readonly capability: CapabilityId; readonly version: number; readonly fact: unknown };
 
-export type ViewPrimitive = string | number | boolean;
+/** The value of one ViewItem field. Protocol 1.5 added Items: a field may hold a nested list of ViewItems, repeated by a data-each inside a data-each row (kemiller2002/limen#108). The name predates that and is kept, so existing engines that build items from Text, Number and Flag compile unchanged. */
+export type ViewPrimitive = string | number | boolean | readonly ViewItem[];
 
 export type ViewItem = { readonly [key: string]: ViewPrimitive };
 

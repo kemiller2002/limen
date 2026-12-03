@@ -3,7 +3,7 @@ test/fixtures/views/each-invalid-key.html:1 <template data-each="rows" data-key=
 test/fixtures/views/each-missing-field.html:1 <li data-text="name"> data-text: "name" is not a field of rows's items (expected one of: done, id, label)
 test/fixtures/views/each-missing-key.html:1 <template data-each="rows"> data-key: data-each="rows" has no data-key (expected data-key naming an item field)
 test/fixtures/views/each-missing-list.html:1 <template data-each="items" data-key="id"> data-each: "items" is not in the view contract (expected one of: busy, count, flag, rows, title)
-test/fixtures/views/each-nested.html:1 <template data-each="rows" data-key="id"> data-each: data-each="rows" is nested in another data-each; list items are flat (expected a top-level list)
+test/fixtures/views/each-nested.html:1 <template data-each="rows" data-key="id"> data-each: "rows" is not a field of rows's items (expected one of: done, id, label)
 test/fixtures/views/event-scope.html:1 <button data-event="remove"> data-event: "remove" must be sent from a row of rows (expected inside data-each="rows")
 test/fixtures/views/event-scope.html:2 <button data-event="add"> data-event: "add" is sent from a rows row, so it carries a key the engine does not expect (expected outside any data-each)
 test/fixtures/views/event-value.html:1 <button data-event="rename"> data-event: "rename" expects a value, but <button> sends none (expected an input, select or textarea)
