@@ -2,9 +2,9 @@
 // GENERATED FILE — DO NOT EDIT. Change the contract and run `npm run contract:generate`.
 // source: contract/core.contract.json
 // unit: limen.core@1
-// contract-fingerprint: sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c
+// contract-fingerprint: sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9
 // generator: limen-contract-gen/1 (rust-unit)
-// content-hash: sha256:ccdf3271530d4bf59111edf934275bb42d84ca81bc965deff1d9857135bf088f
+// content-hash: sha256:8d87548472347aa0c21e0706e4f3ffc32261a0399a4b568977ca230661606a6a
 // </auto-generated>
 //! The Limen browser/engine wire contract. Plain JSON-serializable data only. This file is the single source of truth: every language binding is generated from it by tools/contract-gen and must never be edited by hand.
 
@@ -18,9 +18,9 @@ use crate::runtime::{wire, DecodeError, RawJson};
 pub mod contract {
     pub const UNIT: &str = "limen.core";
     pub const VERSION: i64 = 1;
-    pub const FINGERPRINT: &str = "sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c";
+    pub const FINGERPRINT: &str = "sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9";
     pub const PROTOCOL_VERSION: i64 = 1;
-    pub const PROTOCOL_MINOR: i64 = 4;
+    pub const PROTOCOL_MINOR: i64 = 5;
     pub const MAX_HTTP_TEXT_BYTES: i64 = 8388608;
 }
 
@@ -378,11 +378,13 @@ pub enum BrowserToEngineMessage {
     },
 }
 
+/// The value of one ViewItem field. Protocol 1.5 added Items: a field may hold a nested list of ViewItems, repeated by a data-each inside a data-each row (kemiller2002/limen#108). The name predates that and is kept, so existing engines that build items from Text, Number and Flag compile unchanged.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ViewPrimitive {
     Text(String),
     Number(f64),
     Flag(bool),
+    Items(Vec<ViewItem>),
 }
 
 pub type ViewItem = BTreeMap<String, ViewPrimitive>;
@@ -909,7 +911,8 @@ pub fn decode_view_primitive(value: &Value, path: &str) -> Result<ViewPrimitive,
         "string" => wire::string(value, path).map(ViewPrimitive::Text),
         "number" => wire::number(value, path).map(ViewPrimitive::Number),
         "boolean" => wire::boolean(value, path).map(ViewPrimitive::Flag),
-        _ => Err(wire::mismatch("string | number | boolean", path, value)),
+        "array" => wire::list(value, path, |v1: &Value, p1: &str| decode_view_item(v1, p1)).map(ViewPrimitive::Items),
+        _ => Err(wire::mismatch("string | number | boolean | array", path, value)),
     }
 }
 
@@ -1244,6 +1247,7 @@ pub fn encode_view_primitive(value: &ViewPrimitive) -> Value {
         ViewPrimitive::Text(inner) => wire::of_string(inner),
         ViewPrimitive::Number(inner) => wire::of_number(*inner),
         ViewPrimitive::Flag(inner) => wire::of_bool(*inner),
+        ViewPrimitive::Items(inner) => wire::of_list(inner, |x0| encode_view_item(x0)),
     }
 }
 

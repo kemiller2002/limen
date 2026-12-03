@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limen template roots in a real browser</title>
+</head>
+<body>
+  <!-- Core: a data-if template mounts exactly one root element (#121). This
+       is the shape that hid Aevor's GM ruling form: a div of nested data-if
+       templates followed by a form, in one template. The kernel must refuse
+       it at start() with a binding error instead of dropping the form.
+       Run by scripts/smoke-packs.ts. -->
+  <section id="gm">
+    <template data-if="isGm">
+      <div role="group" aria-label="Encounter controls">
+        <template data-if="canStart"><button type="button" data-event="start">Start the encounter</button></template>
+      </div>
+      <form id="ruling-form" data-event="recordRuling"><input aria-label="Ruling"><button type="submit">Record the ruling</button></form>
+    </template>
+  </section>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

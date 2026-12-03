@@ -16,6 +16,68 @@ exhaustive lists.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-03
+
+Nested view lists (protocol 1.5), and a template's extra roots are refused
+instead of silently dropped.
+
+### Added
+
+- **Nested view lists, protocol 1.5 (#108, WI-0185).** A `ViewItem` field may
+  hold a list of `ViewItem`s, repeated by a `data-each` inside a `data-each`
+  row. Bindings inside an inner row resolve against the inner item, and an
+  event from it carries the inner item's key. Inner lists are keyed and
+  reconciled like any list (rows reused and moved), validated before anything
+  is written, and nest to any depth. This lets a survey put each question's
+  options inside that question's own `fieldset` (Echelon Signal WI-0099) and
+  is used by Aevor. See
+  [docs/06-rendering.md](https://github.com/kemiller2002/limen/blob/main/docs/06-rendering.md#nested-lists-protocol-15).
+  - Contract: `ViewPrimitive` gains a fourth case, `Items` (a list of
+    `ViewItem`). The name is kept, so engines that build items from `Text`,
+    `Number` and `Flag` compile unchanged in TypeScript, F#, C# and Rust.
+    `PROTOCOL_MINOR` is 5.
+  - The kernel already repeated a nested `data-each` when handed one; what
+    refused it was the contract. The generated decoder that a WebAssembly
+    transport runs (`src/hosts/dotnet-wasm-transport.ts`) rejected the
+    projection, and F#, C# and Rust engines could not construct one.
+  - View contracts (`check:views`, docs/28) describe a nested list as an item
+    field `{ "list": { … } }`, and name an inner list's events by path,
+    `"item": "questions.options"`. A `data-each` inside a row is checked
+    against the row's item instead of being refused as nested.
+
+### Fixed
+
+- **A `data-if` or `data-each` template with more than one root element
+  silently dropped every root after the first (#121, WI-0185).** The kernel
+  mounted the template's first element only. In Aevor, a GM section holding a
+  `<div>` of nested `data-if` templates followed by the ruling `<form>` never
+  showed the form, and nothing was reported. The docs already said this was
+  an error. Now `start()` checks every template on the page, nested ones
+  included, and reports `BridgeError { phase: "binding" }` naming the template
+  and its roots (`data-if="isGm" template must contain exactly one root
+  element, but has 2: <div>, <form>`), or text beside the root, and does not
+  dispatch `Initialize`. Comments and whitespace are still allowed.
+
+### Compatibility
+
+- **Engines that answer the handshake must be rebuilt against 0.10.** The core
+  contract fingerprint changed (`sha256:391661a2…`), and the kernel requires
+  an identical fingerprint, so an engine built against 0.9.x is
+  `Incompatible(contract-mismatch)` under a 0.10 kernel, and the reverse. No
+  source change is needed to rebuild, except an exhaustive F# `match`, C#
+  switch or Rust `match` over `ViewPrimitive`, which must handle `Items`. A
+  legacy engine (no handshake) is unaffected.
+- **Breaking for pages that relied on it: a template with two roots no longer
+  starts.** Wrap the roots in one element, or split the template. Known
+  consumer: Aevor's `canChooseRuling` template (its kernel page's `fieldset`
+  and hint `p`), whose hint is dropped today.
+- An engine that sends nested lists needs a 1.5 kernel: negotiate 1.5 first.
+  Flat projections are unchanged on the wire.
+- Real-browser proof: `test/browser/packs/core-nested-lists` and
+  `test/browser/packs/core-template-roots` (`npm run smoke:packs`).
+
+### Also in this release
+
 - **Guest payload budget (WI-0046, WI-0047, #19).** The F# guest was trimmed
   in WI-0143 and the kernel's codec and package root in WI-0142 and #61; this
   closes the two items and keeps them closed.
@@ -1409,7 +1471,8 @@ Pre-release development, beginning at `0.2.1`: the protocol, the browser kernel,
 the reference engine, the six original examples, the documentation set, and the
 architecture and documentation checks. See the repository history.
 
-[Unreleased]: https://github.com/kemiller2002/limen/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/kemiller2002/limen/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/kemiller2002/limen/compare/v0.9.1...v0.10.0
 [0.8.0]: https://github.com/kemiller2002/limen/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/kemiller2002/limen/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/kemiller2002/limen/compare/v0.6.1...v0.7.0

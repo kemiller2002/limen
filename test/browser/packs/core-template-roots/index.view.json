@@ -1,0 +1,5 @@
+{
+  "doc": "The core template-roots page (scripts/smoke-packs.ts, #121). Its engine (main.js) would show both GM sections; the kernel must refuse the template's second root before it starts.",
+  "view": { "isGm": "boolean", "canStart": "boolean" },
+  "events": { "start": {}, "recordRuling": {} }
+}

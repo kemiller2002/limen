@@ -1,0 +1,15 @@
+{
+  "doc": "The core nested-lists page (scripts/smoke-packs.ts, #108). Its engine (main.js) projects questions, each with its own list of options, and records what arrives.",
+  "view": {
+    "questions": {
+      "list": {
+        "id": "string",
+        "prompt": "string",
+        "options": { "list": { "key": "string", "label": "string", "group": "string", "chosen": "boolean" } }
+      }
+    }
+  },
+  "events": {
+    "answer": { "item": "questions.options", "value": true }
+  }
+}

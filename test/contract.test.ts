@@ -196,7 +196,7 @@ test("an engine response with every optional absent decodes, and null where a li
 // reported, its exact path, and the decoded values.
 test("a list reports its first failing entry, with the path it always had", () => {
   const view = { rows: [{ id: 1 }, { id: {} }, { id: [] }] };
-  assert.deepEqual(decodeViewState(view), { ok: false, error: { path: '$["rows"][1]["id"]', expected: "string | number | boolean", found: "object" } });
+  assert.deepEqual(decodeViewState(view), { ok: false, error: { path: '$["rows"][1]["id"]', expected: "string | number | boolean | array", found: "object" } });
 });
 
 test("a map reports its first failing key in sorted order, quoted as JSON", () => {

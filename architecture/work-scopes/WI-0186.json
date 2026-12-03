@@ -1,0 +1,14 @@
+{
+  "workItem": "WI-0186",
+  "reference": "kemiller2002/limen#108 and #121 (WI-0185): the two Core changes push emitted Core gzip past the 10% review trigger over the approved baseline (main had 9 bytes of headroom), and the kernel-with-store payload profile past its budget (main had 10 bytes). Puts Core Admission CA-0005 to the owner with its evidence; does not approve it and does not raise the Core baseline.",
+  "placement": "Guardrail: a pending Core Admission record, and the payload budget history for the one bench profile that exceeded its budget. No source, contract, test or Core baseline change.",
+  "guardrail": true,
+  "paths": [
+    ".ros/**",
+    "architecture/work-scopes/WI-0186.json",
+    "architecture/core-admissions/CA-0005.json",
+    "bench/budgets.json"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}

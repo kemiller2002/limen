@@ -10,9 +10,12 @@
 //   }
 //
 // Value kinds are "string", "number", "boolean" or "scalar" (any of the
-// three); a list's item fields are scalars, because a ViewItem is flat. An
-// event's `item` names the data-each list it is sent from (so it carries that
-// row's key); `value` says whether it carries a form control's value.
+// three). A list's item fields are those kinds or, from protocol 1.5, a nested
+// list (`"options": { "list": { … } }`), repeated by a data-each inside the
+// row (#108). An event's `item` names the data-each list it is sent from (so it
+// carries that row's key): a top-level list by its key, a nested one by its
+// path, `"questions.options"`. `value` says whether it carries a form
+// control's value.
 //
 // Three checks share it:
 //   - checkPage: the HTML's bindings against the contract, without a browser;
@@ -25,7 +28,7 @@ import type { SemanticEvent, ViewState, ViewValue } from "../protocol.js";
 import { bindableElement, boundNames, classifyAttribute } from "../kernel/binding-policy.js";
 
 export type ValueKind = "string" | "number" | "boolean" | "scalar";
-export type ViewEntry = ValueKind | { readonly list: Readonly<Record<string, ValueKind>> };
+export type ViewEntry = ValueKind | { readonly list: Readonly<Record<string, ViewEntry>> };
 export type EventEntry = { readonly item?: string; readonly value?: boolean };
 export type ViewContract = {
   readonly view: Readonly<Record<string, ViewEntry>>;
@@ -51,13 +54,27 @@ const KINDS: readonly string[] = ["string", "number", "boolean", "scalar"];
 const isKind = (value: unknown): value is ValueKind => typeof value === "string" && KINDS.includes(value);
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-const parseEntry = (key: string, value: unknown): readonly string[] => {
+const isList = (value: unknown): value is { readonly list: Readonly<Record<string, unknown>> } =>
+  isRecord(value) && Object.keys(value).length === 1 && isRecord(value.list);
+
+const parseEntry = (path: string, value: unknown): readonly string[] => {
   if (isKind(value)) return [];
-  if (isRecord(value) && Object.keys(value).length === 1 && isRecord(value.list)) {
-    return Object.entries(value.list).flatMap(([field, kind]) => (isKind(kind) ? [] : [`view.${key}.list.${field}: expected one of ${KINDS.join(", ")}`]));
-  }
-  return [`view.${key}: expected one of ${KINDS.join(", ")}, or { "list": { field: kind } }`];
+  if (isList(value)) return Object.entries(value.list).flatMap(([field, entry]) => parseEntry(`${path}.list.${field}`, entry));
+  return [`${path}: expected one of ${KINDS.join(", ")}, or { "list": { field: kind } }`];
 };
+
+const normalizedEntry = (value: unknown): readonly ViewEntry[] => {
+  if (isKind(value)) return [value];
+  if (!isList(value)) return [];
+  return [{ list: Object.fromEntries(Object.entries(value.list).flatMap(([field, entry]) => normalizedEntry(entry).map((normal) => [field, normal] as const))) }];
+};
+
+// The list a dotted path names ("questions" or "questions.options"), if any.
+const listAt = (view: Readonly<Record<string, unknown>>, path: string): Readonly<Record<string, unknown>> | undefined =>
+  path.split(".").reduce<Readonly<Record<string, unknown>> | undefined>((fields, step) => {
+    const entry = fields?.[step];
+    return isList(entry) ? entry.list : undefined;
+  }, view);
 
 const parseEvent = (name: string, value: unknown, view: Readonly<Record<string, unknown>>): readonly string[] => {
   if (!isRecord(value)) return [`events.${name}: expected an object`];
@@ -65,7 +82,7 @@ const parseEvent = (name: string, value: unknown, view: Readonly<Record<string, 
   const item = value.item;
   const itemErrors = item === undefined ? []
     : typeof item !== "string" ? [`events.${name}.item: expected a list name`]
-    : isRecord(view[item]) ? [] : [`events.${name}.item: "${item}" is not a list in view`];
+    : listAt(view, item) !== undefined ? [] : [`events.${name}.item: "${item}" is not a list in view`];
   const valueErrors = value.value === undefined || typeof value.value === "boolean" ? [] : [`events.${name}.value: expected a boolean`];
   return [...unknownFields, ...itemErrors, ...valueErrors];
 };
@@ -77,15 +94,11 @@ export const parseViewContract = (json: unknown): ContractParse => {
   const events = json.events;
   const errors = [
     ...Object.keys(json).filter((key) => !["view", "events", "doc"].includes(key)).map((key) => `${key}: unknown field`),
-    ...Object.entries(view).flatMap(([key, value]) => parseEntry(key, value)),
+    ...Object.entries(view).flatMap(([key, value]) => parseEntry(`view.${key}`, value)),
     ...Object.entries(events).flatMap(([name, value]) => parseEvent(name, value, view)),
   ];
   if (errors.length > 0) return { ok: false, errors };
-  const entries = Object.entries(view).flatMap(([key, value]): readonly (readonly [string, ViewEntry])[] => {
-    if (isKind(value)) return [[key, value]];
-    if (!isRecord(value) || !isRecord(value.list)) return [];
-    return [[key, { list: Object.fromEntries(Object.entries(value.list).flatMap(([field, kind]) => (isKind(kind) ? [[field, kind]] : []))) }]];
-  });
+  const entries = Object.entries(view).flatMap(([key, value]) => normalizedEntry(value).map((entry) => [key, entry] as const));
   const declared = Object.entries(events).map(([name, value]): readonly [string, EventEntry] => {
     const record = isRecord(value) ? value : {};
     return [name, { ...(typeof record.item === "string" ? { item: record.item } : {}), ...(typeof record.value === "boolean" ? { value: record.value } : {}) }];
@@ -136,11 +149,12 @@ const describe = (entry: ViewEntry | undefined): string => (entry === undefined 
 const keysOf = (scope: Scope): string => Object.keys(scope.fields).sort().join(", ") || "(none)";
 const render = (tag: Tag): string => `<${tag.name}${Array.from(tag.attributes, ([name, value]) => (name.startsWith("data-") ? ` ${name}="${value}"` : "")).join("")}>`;
 
+// A frame's list is a path: "questions", or "questions.options" for a
+// data-each inside a questions row.
 const scopeFor = (contract: ViewContract, frames: readonly Frame[]): Scope => {
-  const each = [...frames].reverse().find((frame): frame is { readonly kind: "each"; readonly list: string } => frame.kind === "each");
+  const each = currentList(frames);
   if (each === undefined) return { absence: "is not in the view contract", fields: contract.view };
-  const entry = contract.view[each.list];
-  return { absence: `is not a field of ${each.list}'s items`, fields: entry !== undefined && typeof entry !== "string" ? entry.list : {} };
+  return { absence: `is not a field of ${each}'s items`, fields: (listAt(contract.view, each) ?? {}) as Readonly<Record<string, ViewEntry>> };
 };
 
 const currentList = (frames: readonly Frame[]): string | undefined =>
@@ -163,10 +177,9 @@ const checkTag = (file: string, contract: ViewContract, tag: Tag, frames: readon
 
   const each = attribute("data-each");
   const eachChecks = each === undefined || !isTemplate ? [] : (() => {
-    if (currentList(frames) !== undefined) return [at("data-each", `data-each="${each}" is nested in another data-each; list items are flat`, "a top-level list")];
     const listed = lookup("data-each", each, (entry) => (typeof entry === "string" ? "a list" : undefined));
     const key = attribute("data-key");
-    const entry = contract.view[each];
+    const entry = scope.fields[each];
     if (key === undefined || key === "") return [...listed, at("data-key", `data-each="${each}" has no data-key`, "data-key naming an item field")];
     if (entry === undefined || typeof entry === "string") return listed;
     return entry.list[key] === undefined ? [...listed, at("data-key", `"${key}" is not a field of ${each}'s items`, `one of: ${Object.keys(entry.list).sort().join(", ")}`)] : listed;
@@ -249,7 +262,9 @@ export const checkPage = (file: string, html: string, contract: ViewContract): r
     const diagnostics = [...state.diagnostics, ...checkTag(file, contract, tag, frames)];
     if (tag.name !== "template") return { ...state, frames, diagnostics };
     const list = tag.attributes.get("data-each");
-    return { ...state, frames: [...frames, list === undefined ? { kind: "other" } : { kind: "each", list }], diagnostics };
+    const parent = currentList(frames);
+    const path = list === undefined ? undefined : parent === undefined ? list : `${parent}.${list}`;
+    return { ...state, frames: [...frames, path === undefined ? { kind: "other" } : { kind: "each", list: path }], diagnostics };
   }, { frames: [], diagnostics: [], lastList: undefined });
   return [...walked.diagnostics].sort((a, b) => a.line - b.line || a.binding.localeCompare(b.binding));
 };
@@ -264,20 +279,22 @@ export const formatDiagnostic = (diagnostic: Diagnostic): string =>
 const kindMatches = (kind: ValueKind, value: ViewValue | undefined): boolean =>
   kind === "scalar" ? ["string", "number", "boolean"].includes(typeof value) : typeof value === kind;
 
-export const checkProjection = (view: ViewState, contract: ViewContract): readonly string[] => {
-  const declared = Object.entries(contract.view).flatMap(([key, entry]) => {
-    const value = view[key];
-    if (value === undefined) return [`view.${key}: missing (expected ${describe(entry)})`];
-    if (typeof entry === "string") return kindMatches(entry, value) ? [] : [`view.${key}: ${Array.isArray(value) ? "list" : typeof value}, expected ${entry}`];
-    if (!Array.isArray(value)) return [`view.${key}: ${typeof value}, expected list`];
-    return value.flatMap((item, index) => [
-      ...Object.entries(entry.list).flatMap(([field, kind]) => (kindMatches(kind, item[field]) ? [] : [`view.${key}[${index}].${field}: ${item[field] === undefined ? "missing" : typeof item[field]}, expected ${kind}`])),
-      ...Object.keys(item).filter((field) => entry.list[field] === undefined).map((field) => `view.${key}[${index}].${field}: not in the contract`),
-    ]);
+// One record of values (the view, or a list item) against its declared fields;
+// a nested list is checked item by item, at any depth.
+const checkFields = (path: string, values: Readonly<Record<string, ViewValue>>, fields: Readonly<Record<string, ViewEntry>>, root: boolean): readonly string[] => {
+  const declared = Object.entries(fields).flatMap(([key, entry]) => {
+    const value = values[key];
+    const at = `${path}.${key}`;
+    if (value === undefined) return [root ? `${at}: missing (expected ${describe(entry)})` : `${at}: missing, expected ${describe(entry)}`];
+    if (typeof entry === "string") return kindMatches(entry, value) ? [] : [`${at}: ${Array.isArray(value) ? "list" : typeof value}, expected ${entry}`];
+    if (!Array.isArray(value)) return [`${at}: ${typeof value}, expected list`];
+    return (value as readonly Readonly<Record<string, ViewValue>>[]).flatMap((item, index) => checkFields(`${at}[${index}]`, item, entry.list, false));
   });
-  const undeclared = Object.keys(view).filter((key) => contract.view[key] === undefined).map((key) => `view.${key}: not in the contract`);
+  const undeclared = Object.keys(values).filter((key) => fields[key] === undefined).map((key) => `${path}.${key}: not in the contract`);
   return [...declared, ...undeclared];
 };
+
+export const checkProjection = (view: ViewState, contract: ViewContract): readonly string[] => checkFields("view", view, contract.view, true);
 
 export const checkEvent = (event: SemanticEvent, contract: ViewContract): readonly string[] => {
   const declared = contract.events[event.name];

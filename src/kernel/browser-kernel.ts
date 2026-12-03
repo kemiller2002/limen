@@ -223,8 +223,23 @@ function contributesToSubmission(el: HTMLElement): boolean {
 // Bindings inside <template> content are bound only when a row or a
 // conditional section mounts. Refuse a forbidden target there when the page
 // starts, not later in the middle of a projection.
+// A template mounts one root; a second root or text beside it was silently
+// dropped (#121), so it is refused here.
+function rootProblem(template: HTMLTemplateElement): string | undefined {
+  const name = ["data-if", "data-each"].find((attr) => template.hasAttribute(attr));
+  if (name === undefined) return undefined;
+  const label = `${name}="${template.getAttribute(name) ?? ""}" template must contain exactly one root element`;
+  const nodes = Array.from(template.content.childNodes);
+  const roots = nodes.filter((node): node is Element => node.nodeType === 1);
+  if (roots.length > 1) return `${label}, but has ${roots.length}: ${roots.map((root) => `<${root.localName}>`).join(", ")}`;
+  const text = nodes.some((node) => node.nodeType === 3 && (node.textContent ?? "").trim() !== "");
+  return text ? `${label}, but has text beside it` : undefined;
+}
+
 function auditTemplates(root: ParentNode): void {
   for (const template of Array.from(root.querySelectorAll("template"))) {
+    const extra = rootProblem(template);
+    if (extra !== undefined) throw new Error(extra);
     for (const el of Array.from(template.content.querySelectorAll("*"))) {
       const projected = el.getAttributeNames().filter((name) => name.startsWith("data-bind-"));
       if (el.hasAttribute("data-text") || projected.length > 0) {

@@ -2,9 +2,9 @@
 // GENERATED FILE — DO NOT EDIT. Change the contract and run `npm run contract:generate`.
 // source: contract/core.contract.json
 // unit: limen.core@1
-// contract-fingerprint: sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c
+// contract-fingerprint: sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9
 // generator: limen-contract-gen/1 (fsharp-unit)
-// content-hash: sha256:ad00b345cfc1583fc7979a5b7b0980bc36b5be4a3e5bf17955dfbd779cb0ea2f
+// content-hash: sha256:42a386eeab16025c7642bf655e6b4918286f947b3361c336455649994bd58e03
 // </auto-generated>
 namespace Limen.Contract.Core
 
@@ -173,10 +173,12 @@ module Types =
         /// A browser-originated fact from a negotiated capability (a subscription update, a lifecycle change). Not correlated with a result.
         | CapabilityFact of Capability: CapabilityId * Version: int64 * Fact: RawJson
 
+    /// The value of one ViewItem field. Protocol 1.5 added Items: a field may hold a nested list of ViewItems, repeated by a data-each inside a data-each row (kemiller2002/limen#108). The name predates that and is kept, so existing engines that build items from Text, Number and Flag compile unchanged.
     and [<RequireQualifiedAccess>] ViewPrimitive =
         | Text of string
         | Number of float
         | Flag of bool
+        | Items of Map<string, ViewPrimitive> list
 
     and [<RequireQualifiedAccess>] ViewValue =
         | Text of string
@@ -289,9 +291,9 @@ module Types =
 module Contract =
     let [<Literal>] Unit = "limen.core"
     let [<Literal>] Version = 1L
-    let [<Literal>] Fingerprint = "sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c"
+    let [<Literal>] Fingerprint = "sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9"
     let [<Literal>] ProtocolVersion = 1L
-    let [<Literal>] ProtocolMinor = 4L
+    let [<Literal>] ProtocolMinor = 5L
     let [<Literal>] MaxHttpTextBytes = 8388608L
 
 /// Strict decoders (untrusted JSON → contract values) and encoders.
@@ -654,7 +656,8 @@ module Codec =
         | "string" -> Wire.string path element |> Result.map ViewPrimitive.Text
         | "number" -> Wire.number path element |> Result.map ViewPrimitive.Number
         | "boolean" -> Wire.boolean path element |> Result.map ViewPrimitive.Flag
-        | _ -> Wire.mismatch "string | number | boolean" path element
+        | "array" -> (Wire.list decodeViewItem) path element |> Result.map ViewPrimitive.Items
+        | _ -> Wire.mismatch "string | number | boolean | array" path element
 
     and decodeViewItem (path: string) (element: JsonElement) : Result<Map<string, ViewPrimitive>, DecodeError> =
         Wire.map decodeViewPrimitive path element
@@ -963,6 +966,7 @@ module Codec =
         | ViewPrimitive.Text inner -> Wire.ofString inner
         | ViewPrimitive.Number inner -> Wire.ofNumber inner
         | ViewPrimitive.Flag inner -> Wire.ofBool inner
+        | ViewPrimitive.Items inner -> (Wire.ofList encodeViewItem) inner
 
     and encodeViewItem (value: Map<string, ViewPrimitive>) : JsonNode =
         Wire.ofMap encodeViewPrimitive value

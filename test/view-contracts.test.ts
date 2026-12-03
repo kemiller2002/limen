@@ -37,7 +37,9 @@ const failing: readonly (readonly [string, RegExp])[] = [
   ["each-missing-field.html", /data-text: "name" is not a field of rows's items \(expected one of: done, id, label\)/],
   ["each-missing-key.html", /data-key: data-each="rows" has no data-key/],
   ["each-invalid-key.html", /data-key: "uid" is not a field of rows's items/],
-  ["each-nested.html", /data-each="rows" is nested in another data-each/],
+  // A data-each inside a row repeats a list held by that row's item (#108), so
+  // its key is looked up among the row's fields, not the view's.
+  ["each-nested.html", /data-each: "rows" is not a field of rows's items \(expected one of: done, id, label\)/],
   ["unknown-event.html", /data-event: "delete" is not an event the engine accepts \(expected one of: add, remove, rename\)/],
   ["event-scope.html", /"remove" must be sent from a row of rows/],
   ["event-value.html", /"rename" expects a value, but <button> sends none/],
@@ -83,9 +85,43 @@ test("a malformed contract is refused with every problem named", () => {
   assert.deepEqual(!parsed.ok && parsed.errors, [
     "version: unknown field",
     "view.a: expected one of string, number, boolean, scalar, or { \"list\": { field: kind } }",
-    "view.rows.list.id: expected one of string, number, boolean, scalar",
+    "view.rows.list.id: expected one of string, number, boolean, scalar, or { \"list\": { field: kind } }",
     "events.go.extra: unknown field",
     "events.go.item: \"a\" is not a list in view",
+  ]);
+});
+
+// Nested view lists (#108, protocol 1.5): a list item field may itself be a
+// list, repeated by a data-each inside the row; an event from an inner row
+// names its list by path.
+const nested = parseViewContract({
+  view: { questions: { list: { id: "string", prompt: "string", options: { list: { key: "string", label: "string", chosen: "boolean" } } } } },
+  events: { answer: { item: "questions.options" }, skip: { item: "questions" } },
+});
+const NESTED_PAGE = `<ol><template data-each="questions" data-key="id"><li><span data-text="prompt"></span><button data-event="skip">Skip</button>
+<template data-each="options" data-key="key"><label><input type="radio" data-event="answer" data-bind-checked="chosen"><span data-text="label"></span></label></template>
+</li></template></ol>`;
+
+test("a nested list contract parses, and a page that repeats it inside a row passes (#108)", () => {
+  assert.equal(nested.ok, true);
+  assert.deepEqual(nested.ok && checkPage("nested.html", NESTED_PAGE, nested.contract), []);
+});
+
+test("inside an inner row, keys resolve against the inner item, and events against the inner list (#108)", () => {
+  assert.ok(nested.ok);
+  const wrong = NESTED_PAGE.replace('data-text="label"', 'data-text="prompt"').replace('data-event="answer"', 'data-event="skip"');
+  assert.deepEqual(checkPage("nested.html", wrong, nested.contract).map(formatDiagnostic), [
+    'nested.html:2 <input data-event="skip" data-bind-checked="chosen"> data-event: "skip" must be sent from a row of questions (expected inside data-each="questions")',
+    'nested.html:2 <span data-text="prompt"> data-text: "prompt" is not a field of questions.options\'s items (expected one of: chosen, key, label)',
+  ]);
+  assert.deepEqual(parseViewContract({ view: { questions: { list: { id: "string" } } }, events: { answer: { item: "questions.options" } } }), { ok: false, errors: ['events.answer.item: "questions.options" is not a list in view'] });
+});
+
+test("checkProjection checks a nested list item by item (#108)", () => {
+  assert.ok(nested.ok);
+  assert.deepEqual(checkProjection({ questions: [{ id: "q1", prompt: "?", options: [{ key: "a", label: "A", chosen: false }, { key: "b", chosen: "yes" }] }] }, nested.contract), [
+    "view.questions[0].options[1].label: missing, expected string",
+    "view.questions[0].options[1].chosen: string, expected boolean",
   ]);
 });
 

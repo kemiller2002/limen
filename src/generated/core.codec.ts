@@ -2,9 +2,9 @@
 // GENERATED FILE — DO NOT EDIT. Change the contract and run `npm run contract:generate`.
 // source: contract/core.contract.json
 // unit: limen.core@1
-// contract-fingerprint: sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c
+// contract-fingerprint: sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9
 // generator: limen-contract-gen/1 (typescript-codec)
-// content-hash: sha256:d5ecc12a5be69d7f40d52760233455b608ea52eb5b78c0b116c9f2a510d62909
+// content-hash: sha256:c8b19c41126bb0943dd1707b3e7ee625acdf1b86c3860fc67edf1001615f4dc2
 // </auto-generated>
 import type { CorrelationId, Capability, SemanticEvent, BrowserLocation, HttpFailureReason, OutcomeUnknownReason, EffectOutcome, StorageFailureReason, StorageOutcome, ClipboardFailureReason, ClipboardOutcome, NavigationFailureReason, NavigationOutcome, CapabilityUnsupportedReason, CapabilityRejectedReason, CapabilityOutcome, EffectResult, HostHandshake, BrowserToEngineMessage, ViewPrimitive, ViewItem, ViewValue, ViewState, HttpMethod, HttpResponseKind, HttpCredentials, XsrfBinding, HttpEffectRequest, StorageEffectRequest, ClipboardEffectRequest, NavigationEffectRequest, CapabilityEffectRequest, EffectRequest, EngineToBrowserMessage } from "./core.js";
 
@@ -436,7 +436,8 @@ export const decodeViewPrimitive = (value: unknown, path: Path = "$"): Decoded<V
     case "string": return stringValue(value, path);
     case "number": return numberValue(value, path);
     case "boolean": return boolValue(value, path);
-    default: return mismatch(path, "string | number | boolean", value);
+    case "array": return listOf(value, path, (item, at) => decodeViewItem(item, at));
+    default: return mismatch(path, "string | number | boolean | array", value);
   }
 };
 

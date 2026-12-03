@@ -211,7 +211,7 @@ worth repeating.
 | `src/engine/**` contains no `any` or `dynamic` | **Script** — same |
 | No `eval`, `SetInnerHtml`, or `ExecuteScript` anywhere in `src/` | **Script** — same |
 | Every state is handled in every `switch` | **Compiler** — exhaustive unions + `assertNever` |
-| Protocol values are JSON-serializable | **Compiler** — `ViewValue` admits only primitives and flat item arrays |
+| Protocol values are JSON-serializable | **Compiler** — `ViewValue` admits only primitives and item arrays, whose fields are primitives or (protocol 1.5) item arrays again |
 | Documentation links and example code stay valid | **Script** — [`scripts/check-docs.ts`](../scripts/check-docs.ts) and [`test/examples.test.ts`](../test/examples.test.ts) |
 | No second application-state store appears | **Review only** |
 | The kernel doesn't branch on domain meaning | **Review only** |

@@ -7,6 +7,7 @@ import test from "node:test";
 import { BrowserKernel } from "../dist/kernel/browser-kernel.js";
 import type { DiagnosticEvent, DiagnosticsSink } from "../dist/kernel/diagnostics.js";
 import { CORE_CONTRACT_IDENTITY, type BrowserToEngineMessage, type CorrelationId, type EffectOutcome, type EffectRequest, type EffectResult, type EngineToBrowserMessage, type EngineTransport } from "../dist/protocol.js";
+import { decodeEngineResponse } from "../dist/hosts/dotnet-wasm-transport.js";
 import { withClipboard, withDom, withFetch } from "./dom-helpers.ts";
 
 function respond(overrides: Partial<EngineToBrowserMessage> = {}): EngineToBrowserMessage {
@@ -81,9 +82,9 @@ test("start() dispatches Initialize with the protocol version and applies the in
       location: { origin: "http://localhost", path: "/", query: "", hash: "" },
       // Protocol 1.1+: the host's side of the compatibility handshake, at the
       // revision the kernel implements (1.2 adds form-control state, 1.3 the
-      // Http profile). With no optional capability registered, it offers only
-      // the core contract.
-      handshake: { protocol: { major: 1, minor: 4 }, contract: { ...CORE_CONTRACT_IDENTITY }, capabilities: [] },
+      // Http profile, 1.4 connection-lost, 1.5 nested view lists). With no
+      // optional capability registered, it offers only the core contract.
+      handshake: { protocol: { major: 1, minor: 5 }, contract: { ...CORE_CONTRACT_IDENTITY }, capabilities: [] },
     });
     assert.equal(document.querySelector("p")!.textContent, "ready");
   });
@@ -1162,5 +1163,172 @@ test("a correlation id may be reused once its earlier effect has completed", asy
       await flush();
       assert.deepEqual(fetched, ["/one", "/two"]);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Nested view lists (kemiller2002/limen#108, WI-0185): a ViewItem field may
+// hold a list of ViewItems, repeated by a data-each inside a data-each row.
+// Bindings, keys and events inside an inner row resolve against the innermost
+// item.
+// ---------------------------------------------------------------------------
+
+const NESTED_PAGE = `
+  <ol>
+    <template data-each="questions" data-key="id">
+      <li>
+        <fieldset>
+          <legend data-text="prompt"></legend>
+          <template data-each="options" data-key="key">
+            <label><input type="radio" data-event="answer" data-bind-checked="chosen"><span data-text="label"></span></label>
+          </template>
+        </fieldset>
+      </li>
+    </template>
+  </ol>
+  <button data-event="tick"></button>`;
+
+type NestedOption = { key: string; label: string; chosen: boolean };
+const question = (id: string, prompt: string, options: readonly NestedOption[]) => ({ id, prompt, options });
+const option = (key: string, label: string, chosen = false): NestedOption => ({ key, label, chosen });
+
+function nestedLabels(document: Document): string[][] {
+  return Array.from(document.querySelectorAll("fieldset"), (fieldset) =>
+    [fieldset.querySelector("legend")!.textContent ?? "", ...Array.from(fieldset.querySelectorAll("label span"), (span) => span.textContent ?? "")]);
+}
+
+test("a data-each inside a data-each row repeats the row's own list (GH-108)", async () => {
+  const view = { questions: [question("q1", "Colour?", [option("q1:red", "Red"), option("q1:blue", "Blue")]), question("q2", "Size?", [option("q2:s", "Small")])] };
+  const transport = new ScriptedTransport(() => respond({ view }));
+  const { sink, events } = collectDiagnostics();
+  await withDom(NESTED_PAGE, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    assert.deepEqual(events.filter((event) => event.kind === "BridgeError"), []);
+    assert.deepEqual(nestedLabels(document), [["Colour?", "Red", "Blue"], ["Size?", "Small"]]);
+    // Each inner row sits inside its own question's container, not beside it.
+    assert.equal(document.querySelectorAll("li fieldset label").length, 3);
+  });
+});
+
+test("an event from an inner row carries the inner item's key (GH-108)", async () => {
+  const view = { questions: [question("q1", "Colour?", [option("q1:red", "Red"), option("q1:blue", "Blue")])] };
+  const transport = new ScriptedTransport(() => respond({ view }));
+  await withDom(NESTED_PAGE, async (document) => {
+    await new BrowserKernel(transport, document).start();
+    document.querySelectorAll("input")[1]!.dispatchEvent(new window.Event("change", { bubbles: true }));
+    const last = transport.calls.at(-1);
+    assert.equal(last?.kind === "Event" && last.event.name, "answer");
+    assert.equal(last?.kind === "Event" && last.event.key, "q1:blue");
+  });
+});
+
+test("an inner list adds, removes and reorders by key, keeping each row's node (GH-108)", async () => {
+  let view: Record<string, unknown> = { questions: [question("q1", "Colour?", [option("a", "A"), option("b", "B"), option("c", "C")])] };
+  const transport = new ScriptedTransport(() => respond({ view }));
+  await withDom(NESTED_PAGE, async (document) => {
+    await new BrowserKernel(transport, document).start();
+    const [a, , c] = Array.from(document.querySelectorAll("label"));
+    view = { questions: [question("q1", "Colour?", [option("c", "C", true), option("a", "A"), option("d", "D")])] };
+    await tick(document);
+    const after = Array.from(document.querySelectorAll("label"));
+    assert.deepEqual(after.map((label) => label.textContent), ["C", "A", "D"]);
+    assert.equal(after[0], c, "row c is the same node, moved");
+    assert.equal(after[1], a, "row a is the same node");
+    assert.equal(document.querySelectorAll("input")[0]!.checked, true, "inner bindings reapply against the inner item");
+  });
+});
+
+// A WebAssembly engine's projection crosses as JSON and is decoded by the
+// generated contract codec before the kernel sees it (src/hosts/
+// dotnet-wasm-transport.ts). Until protocol 1.5 that decoder rejected an array
+// in a ViewItem field, so an F#, C# or Rust engine could not send nested lists
+// at all, and could not even construct one in its generated types.
+test("a nested projection survives the generated wire decoder a WebAssembly transport uses (GH-108)", async () => {
+  const view = { questions: [question("q1", "Colour?", [option("q1:red", "Red")])] };
+  const wire = new ScriptedTransport(() => respond({ view }));
+  const decoding: EngineTransport = {
+    start: async () => {},
+    dispatch: async (message) => decodeEngineResponse(JSON.stringify(await wire.dispatch(message)), "test engine"),
+  };
+  const { sink, events } = collectDiagnostics();
+  await withDom(NESTED_PAGE, async (document) => {
+    await new BrowserKernel(decoding, document, sink).start();
+    assert.deepEqual(events.filter((event) => event.kind === "BridgeError").map((event) => event.kind === "BridgeError" && event.detail), []);
+    assert.deepEqual(nestedLabels(document), [["Colour?", "Red"]]);
+  });
+});
+
+test("a malformed inner list is refused before anything is written (GH-108)", async () => {
+  let view: Record<string, unknown> = { questions: [question("q1", "Colour?", [option("a", "A")])] };
+  const transport = new ScriptedTransport(() => respond({ view }));
+  const { sink, events } = collectDiagnostics();
+  await withDom(NESTED_PAGE, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    view = { questions: [{ id: "q1", prompt: "Changed?", options: [{ label: "no key" }] }] };
+    await tick(document);
+    const error = events.find((event) => event.kind === "BridgeError");
+    assert.equal(error?.kind === "BridgeError" && error.phase, "projection");
+    assert.match(error?.kind === "BridgeError" ? error.detail : "", /missing key field "key"/);
+    assert.deepEqual(nestedLabels(document), [["Colour?", "A"]], "the outer row was not half updated");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A <template> mounts exactly one root element (WI-0185). A data-if whose
+// template held a <div> of nested data-if templates followed by a <form>
+// mounted the <div> and silently dropped the <form> — in Aevor it hid the GM
+// ruling form. Extra roots are now a binding error at start(), as documented.
+// ---------------------------------------------------------------------------
+
+test("a data-if template with a second root element is a binding error, not a silent drop (WI-0185)", async () => {
+  const transport = new ScriptedTransport(() => respond({ view: { isGm: true, canStart: true } }));
+  const { sink, events } = collectDiagnostics();
+  await withDom(`
+    <template data-if="isGm">
+      <div role="group"><template data-if="canStart"><button>Start</button></template></div>
+      <form id="ruling-form"><input></form>
+    </template>`, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    const error = events.find((event) => event.kind === "BridgeError");
+    assert.equal(error?.kind === "BridgeError" && error.phase, "binding");
+    assert.match(error?.kind === "BridgeError" ? error.detail : "", /data-if="isGm" template must contain exactly one root element, but has 2: <div>, <form>/);
+    assert.equal(transport.calls.length, 0, "Initialize is not dispatched when binding failed");
+  });
+});
+
+test("a second root in a nested template is refused at start(), before it could ever mount (WI-0185)", async () => {
+  const transport = new ScriptedTransport(() => respond({ view: { rows: [] } }));
+  const { sink, events } = collectDiagnostics();
+  await withDom(`
+    <ul><template data-each="rows" data-key="id">
+      <li><template data-if="open"><fieldset></fieldset><p>hint</p></template></li>
+    </template></ul>`, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    const error = events.find((event) => event.kind === "BridgeError");
+    assert.equal(error?.kind === "BridgeError" && error.phase, "binding");
+    assert.match(error?.kind === "BridgeError" ? error.detail : "", /data-if="open" template must contain exactly one root element, but has 2: <fieldset>, <p>/);
+  });
+});
+
+test("text beside a template's root is refused too, rather than dropped (WI-0185)", async () => {
+  const transport = new ScriptedTransport(() => respond());
+  const { sink, events } = collectDiagnostics();
+  await withDom(`<ul><template data-each="rows" data-key="id"><li>row</li> and a stray note</template></ul>`, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    const error = events.find((event) => event.kind === "BridgeError");
+    assert.match(error?.kind === "BridgeError" ? error.detail : "", /data-each="rows" template must contain exactly one root element, but has text beside it/);
+  });
+});
+
+test("a template with one root, comments and whitespace still binds (WI-0185)", async () => {
+  const transport = new ScriptedTransport(() => respond({ view: { open: true } }));
+  const { sink, events } = collectDiagnostics();
+  await withDom(`<template data-if="open">
+      <!-- a note -->
+      <p id="only">shown</p>
+    </template>`, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    assert.deepEqual(events.filter((event) => event.kind === "BridgeError"), []);
+    assert.equal(document.getElementById("only")?.textContent, "shown");
   });
 });

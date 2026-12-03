@@ -856,15 +856,70 @@
       }
     },
     {
-      "name": "a list item field may not be a list",
+      "name": "a list item field may hold a nested list of items (protocol 1.5)",
+      "type": "ViewState",
+      "valid": true,
+      "json": {
+        "questions": [
+          {
+            "id": "q1",
+            "prompt": "Colour?",
+            "options": [
+              {
+                "key": "q1:red",
+                "label": "Red",
+                "chosen": false
+              },
+              {
+                "key": "q1:blue",
+                "label": "Blue",
+                "chosen": true
+              }
+            ]
+          },
+          {
+            "id": "q2",
+            "prompt": "Size?",
+            "options": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a nested list holds items, not bare values",
       "type": "ViewState",
       "valid": false,
-      "errorPath": "$[\"rows\"][0][\"tags\"]",
+      "errorPath": "$[\"rows\"][0][\"tags\"][0]",
       "json": {
         "rows": [
           {
             "id": "1",
-            "tags": []
+            "tags": [
+              "red"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a nested item field is still checked",
+      "type": "ViewState",
+      "valid": false,
+      "errorPath": "$[\"rows\"][0][\"options\"][1][\"label\"]",
+      "json": {
+        "rows": [
+          {
+            "id": "1",
+            "options": [
+              {
+                "key": "a",
+                "label": "A"
+              },
+              {
+                "key": "b",
+                "label": null
+              }
+            ]
           }
         ]
       }

@@ -2,9 +2,9 @@
 // GENERATED FILE — DO NOT EDIT. Change the contract and run `npm run contract:generate`.
 // source: contract/core.contract.json
 // unit: limen.core@1
-// contract-fingerprint: sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c
+// contract-fingerprint: sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9
 // generator: limen-contract-gen/1 (csharp-unit)
-// content-hash: sha256:a65eb10aa9ab6de68b9f6dfd2f0080256a0f0e73ca0705fa027ebdc61d8472bd
+// content-hash: sha256:97d389e8599125009c4603934bc7d993dbf8ccdee230c97779bbce8946743495
 // </auto-generated>
 #nullable enable
 
@@ -17,9 +17,9 @@ public static class Contract
 {
     public const string Unit = "limen.core";
     public const long Version = 1;
-    public const string Fingerprint = "sha256:2d5e16b7111fc78a319706b9927e4523cfcc519b7a2c9352ca8283ba32d6b71c";
+    public const string Fingerprint = "sha256:391661a2d5f5ed15f9a8c5c7f9a88a1eb88b3d091764f4b632682b36b34e97c9";
     public const long ProtocolVersion = 1;
-    public const long ProtocolMinor = 4;
+    public const long ProtocolMinor = 5;
     public const long MaxHttpTextBytes = 8388608;
 }
 
@@ -410,6 +410,7 @@ public abstract record BrowserToEngineMessage
     };
 }
 
+/// <summary>The value of one ViewItem field. Protocol 1.5 added Items: a field may hold a nested list of ViewItems, repeated by a data-each inside a data-each row (kemiller2002/limen#108). The name predates that and is kept, so existing engines that build items from Text, Number and Flag compile unchanged.</summary>
 [global::Limen.Contract.ClosedUnion]
 public abstract record ViewPrimitive
 {
@@ -418,13 +419,15 @@ public abstract record ViewPrimitive
     public sealed record Text(string Value) : ViewPrimitive;
     public sealed record Number(double Value) : ViewPrimitive;
     public sealed record Flag(bool Value) : ViewPrimitive;
+    public sealed record Items(global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyDictionary<string, global::Limen.Contract.Core.ViewPrimitive>> Value) : ViewPrimitive;
 
     /// <summary>Exhaustive by construction: one handler per variant, so a new variant is a compile error at every call site.</summary>
-    public TResult Match<TResult>(global::System.Func<Text, TResult> text, global::System.Func<Number, TResult> number, global::System.Func<Flag, TResult> flag) => this switch
+    public TResult Match<TResult>(global::System.Func<Text, TResult> text, global::System.Func<Number, TResult> number, global::System.Func<Flag, TResult> flag, global::System.Func<Items, TResult> items) => this switch
     {
         Text value => text(value),
         Number value => number(value),
         Flag value => flag(value),
+        Items value => items(value),
         _ => throw new global::System.InvalidOperationException("ViewPrimitive is a closed hierarchy."),
     };
 }
@@ -1172,7 +1175,8 @@ public static class Codec
             "string" => new global::Limen.Contract.Core.ViewPrimitive.Text(Wire.String(element, path)),
             "number" => new global::Limen.Contract.Core.ViewPrimitive.Number(Wire.Number(element, path)),
             "boolean" => new global::Limen.Contract.Core.ViewPrimitive.Flag(Wire.Boolean(element, path)),
-            _ => throw Wire.Mismatch("string | number | boolean", path, element),
+            "array" => new global::Limen.Contract.Core.ViewPrimitive.Items(Wire.List(element, path, (e0, p0) => ReadViewItem(e0, p0))),
+            _ => throw Wire.Mismatch("string | number | boolean | array", path, element),
         };
 
     internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::Limen.Contract.Core.ViewPrimitive> ReadViewItem(global::System.Text.Json.JsonElement element, string path) =>
@@ -1508,7 +1512,8 @@ public static class Codec
         value.Match(
             v => Wire.OfString(v.Value),
             v => Wire.OfNumber(v.Value),
-            v => Wire.OfBool(v.Value));
+            v => Wire.OfBool(v.Value),
+            v => Wire.OfList(v.Value, x0 => EncodeViewItem(x0)));
 
     public static global::System.Text.Json.Nodes.JsonNode? EncodeViewItem(global::System.Collections.Generic.IReadOnlyDictionary<string, global::Limen.Contract.Core.ViewPrimitive> value) =>
         Wire.OfMap(value, x0 => EncodeViewPrimitive(x0));
