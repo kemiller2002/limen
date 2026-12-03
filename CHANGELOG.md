@@ -69,8 +69,8 @@ instead of silently dropped.
   legacy engine (no handshake) is unaffected.
 - **Breaking for pages that relied on it: a template with two roots no longer
   starts.** Wrap the roots in one element, or split the template. Known
-  consumer: Aevor's `canChooseRuling` template (`src/kernel/index.html`, a
-  `fieldset` and a hint `p`), whose hint is dropped today.
+  consumer: Aevor's `canChooseRuling` template (its kernel page's `fieldset`
+  and hint `p`), whose hint is dropped today.
 - An engine that sends nested lists needs a 1.5 kernel: negotiate 1.5 first.
   Flat projections are unchanged on the wire.
 - Real-browser proof: `test/browser/packs/core-nested-lists` and

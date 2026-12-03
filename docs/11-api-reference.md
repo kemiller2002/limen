@@ -418,7 +418,7 @@ type ViewState     = { readonly [key: string]: ViewValue };
 
 From protocol 1.5 a `ViewItem` field may hold a list of `ViewItem`s, repeated
 by a `data-each` inside a `data-each` row (#108); see
-[06-rendering.md](06-rendering.md#nested-lists-protocol-15). The generated F#,
+[06-rendering.md](https://github.com/kemiller2002/limen/blob/main/docs/06-rendering.md#nested-lists-protocol-15). The generated F#,
 C# and Rust bindings express it as a fourth `ViewPrimitive` case, `Items`; the
 name is kept so that existing engines building items from `Text`, `Number` and
 `Flag` compile unchanged.
