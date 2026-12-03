@@ -21,6 +21,19 @@
     "package.json",
     "package-lock.json"
   ],
-  "expansions": [],
+  "expansions": [
+    {
+      "paths": [
+        "src/tooling/view-contract.ts"
+      ],
+      "reason": "The view-contract checker (check:views, an optional tooling layer, not Core) refused any data-each nested in another as 'list items are flat'. With protocol 1.5 that is legal, so the checker must describe a nested list field and resolve an inner row's keys and events against the inner item; otherwise no page using #108 could pass check:views."
+    },
+    {
+      "paths": [
+        ".echelon/limen.json"
+      ],
+      "reason": "The repository's self-installation record names the installed Limen version; the 0.10.0 bump updates it, as the 0.9.1 bump did (WI-0173)."
+    }
+  ],
   "recordedAfterCompletion": false
 }
