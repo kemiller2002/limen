@@ -21,12 +21,13 @@ transfers badly. Read this section before writing anything.
 | Components? | yes | **no such concept** |
 
 The engine cannot produce HTML. It has no API for it. `ViewState` admits only
-strings, numbers, booleans, and flat arrays of those:
+strings, numbers, booleans, and lists of items whose fields are those — or,
+from protocol 1.5, lists again:
 
 ```ts
-type ViewPrimitive = string | number | boolean;
+type ViewPrimitive = string | number | boolean | readonly ViewItem[]; // an item field; a list from protocol 1.5
 type ViewItem      = { readonly [field: string]: ViewPrimitive };
-type ViewValue     = ViewPrimitive | readonly ViewItem[];
+type ViewValue     = string | number | boolean | readonly ViewItem[];
 type ViewState     = { readonly [key: string]: ViewValue };
 ```
 
@@ -150,7 +151,13 @@ Requires a scalar; an array throws.
 ```
 
 Mounted when `view[key]` is truthy, removed when it is not. The template must
-wrap **exactly one root element**, or mounting throws.
+wrap **exactly one root element**. Comments and whitespace around it are fine;
+a second element, or text beside the root, is a binding error at `start()`
+(`template must contain exactly one root element, but has 2: <div>, <form>`),
+checked in every template on the page, nested ones included. Before 0.10 the
+kernel mounted the first element and silently dropped the rest, which hid a
+form in a real consumer page (#121). Wrap the roots in one element, or split
+the template in two.
 
 > **`data-if` only works on a `<template>`.** Written on an ordinary element —
 > `<p data-if="ready">` — it is a binding error, reported as
@@ -216,12 +223,40 @@ animations across reorders. It also means **keys must be stable and unique**. A
 key derived from the array index defeats all of it — every item's identity
 changes when one is inserted.
 
-#### Nested lists are not supported
+#### Nested lists (protocol 1.5)
 
-`ViewItem` values are `string | number | boolean`. An item cannot contain an
-array, so a `data-each` inside a `data-each` has nothing valid to read and will
-throw `requires an array view value`. Flatten the list, or render one level and
-project a summary for the other.
+An item field may hold a list of items, and a `data-each` inside a row repeats
+it (#108). The inner template resolves against the row's item exactly as every
+other binding in the row does, so its list key is an item field:
+
+```html
+<template data-each="questions" data-key="id">
+  <li>
+    <fieldset>
+      <legend data-text="prompt"></legend>
+      <template data-each="options" data-key="key">
+        <label><input type="radio" data-event="answer" data-bind-checked="chosen"><span data-text="label"></span></label>
+      </template>
+    </fieldset>
+  </li>
+</template>
+```
+
+```ts
+questions: [{ id: "q1", prompt: "Colour?", options: [{ key: "q1:red", label: "Red", chosen: false }] }]
+```
+
+- Bindings inside an inner row resolve against the **inner** item, and an
+  event from it carries the **inner** item's key. Encode what the engine needs
+  to find the row in that key (`q1:red`), as with any list.
+- Keys need only be unique within their own list. Each inner list is
+  reconciled by key inside its row, as above: rows are reused and moved, never
+  recreated.
+- Depth is not limited, and a nested list is validated like a top-level one:
+  an inner item without its key field fails the whole projection before
+  anything is written.
+- An engine sending nested lists needs a 1.5 kernel. A 1.4 kernel's generated
+  decoder refuses an array in an item field, so negotiate 1.5 first.
 
 **A `data-if` inside a row does work**, and resolves against the item:
 
@@ -329,7 +364,7 @@ Neither knows the other's business.
 | --- | --- | --- |
 | `BridgeError (projection): View value for "x" is missing` | a `data-text`/`data-bind-` key absent from that projection | project every bound key in every branch |
 | Content never appears | typo'd `data-if` key — silently falsy | check spelling against the projection |
-| `data-if="..." template must contain exactly one root element` | zero or multiple roots, or leading whitespace text | wrap in one element |
+| `data-if="..." template must contain exactly one root element` | no root element, a second root, or text beside the root (at `start()`, a `binding` error naming the roots) | wrap the roots in one element, or split the template |
 | `data-each="x" requires data-key` | missing `data-key` | add it |
 | `requires an array view value` | key absent or not an array | project `[]` when empty |
 | List item text is blank | reading a top-level key from inside an item | project it onto each item |

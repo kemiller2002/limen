@@ -133,8 +133,11 @@ If the key is merely misspelled, work down this list:
 2. Confirm the value is actually truthy — `0` and `""` are falsy, so
    `data-if="count"` hides when the count is zero. Project an explicit
    `hasItems: count > 0` instead.
-3. Confirm the template has **exactly one root element**. Zero or two throws
-   `template must contain exactly one root element`.
+3. Confirm the template has **exactly one root element**. A second root, or
+   text beside it, stops `start()` with a `binding` error
+   (`template must contain exactly one root element, but has 2: <div>, <form>`);
+   before 0.10 the extra roots were silently dropped. Zero roots throws when
+   the section mounts.
 
 ---
 
@@ -149,9 +152,11 @@ If the key is merely misspelled, work down this list:
 
 Project `[]` when empty — never omit the key.
 
-**Nested `data-each` cannot work.** `ViewItem` values are
-`string | number | boolean`, so an item cannot contain an array. Flatten, or
-project a summary for the inner level.
+**Nested `data-each` needs protocol 1.5.** From 0.10 an item field may hold a
+list, repeated by a `data-each` inside the row. A 1.4 kernel's decoder refuses
+it with `expected string | number | boolean, found array`: upgrade the kernel
+and rebuild the engine against the 0.10 contract. Inside an inner row, keys
+and events resolve against the inner item.
 
 ---
 

@@ -410,13 +410,18 @@ exactly the 1.1 shape.
 ## View types
 
 ```ts
-type ViewPrimitive = string | number | boolean;
+type ViewPrimitive = string | number | boolean | readonly ViewItem[]; // an item field; a list from protocol 1.5
 type ViewItem      = { readonly [field: string]: ViewPrimitive };
-type ViewValue     = ViewPrimitive | readonly ViewItem[];
+type ViewValue     = string | number | boolean | readonly ViewItem[];
 type ViewState     = { readonly [key: string]: ViewValue };
 ```
 
-`ViewItem` admits only primitives, so **nested lists are not representable**.
+From protocol 1.5 a `ViewItem` field may hold a list of `ViewItem`s, repeated
+by a `data-each` inside a `data-each` row (#108); see
+[06-rendering.md](06-rendering.md#nested-lists-protocol-15). The generated F#,
+C# and Rust bindings express it as a fourth `ViewPrimitive` case, `Items`; the
+name is kept so that existing engines building items from `Text`, `Number` and
+`Flag` compile unchanged.
 
 | Binding | Requires | If wrong |
 | --- | --- | --- |
@@ -659,8 +664,8 @@ The kernel's complete DOM surface.
 | `data-on="type"` | override the DOM event type | any type; no allow-list |
 | `data-text="key"` | `textContent = view[key]` | throws if missing/non-scalar |
 | `data-bind-<attr>="key"` | set attribute or property | see below |
-| `data-if="key"` | mount/unmount a `<template>` | **`<template>` only**; one root element; missing key ⇒ falsy |
-| `data-each="key"` | repeat a `<template>` | **`<template>` only**; **requires `data-key`** |
+| `data-if="key"` | mount/unmount a `<template>` | **`<template>` only**; exactly one root element (a second is a `binding` error); missing key ⇒ falsy |
+| `data-each="key"` | repeat a `<template>` | **`<template>` only**; **requires `data-key`**; exactly one root element; may nest inside a row (1.5) |
 | `data-key="field"` | item identity for `data-each` | must be stable and unique |
 
 Default triggers: `<form>` → `submit` (with `preventDefault`);

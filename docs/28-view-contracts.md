@@ -36,11 +36,13 @@ A plain JSON file beside the page: `index.html` → `index.view.json`.
 
 - **`view`** lists every key the engine projects. A key has a kind:
   `string`, `number`, `boolean`, or `scalar` (any of the three), or it is a
-  list, `{ "list": { field: kind } }`. List items are flat, because a
-  `ViewItem` is.
+  list, `{ "list": { field: kind } }`. From protocol 1.5 an item field may
+  itself be a list, `"options": { "list": { … } }`, repeated by a `data-each`
+  inside the row (#108).
 - **`events`** lists every semantic event the engine accepts.
   - `item` names the `data-each` list the event is sent from. The event then
-    carries that row's key.
+    carries that row's key. A nested list is named by its path from the view,
+    `"item": "questions.options"`, and the event carries the inner row's key.
   - `value` says whether the event carries a form control's value.
 
 The contract names things; it never says what they *mean*. Nothing is inferred
@@ -56,8 +58,8 @@ failure.
 | Mistake | Diagnostic |
 | --- | --- |
 | `data-text` / `data-bind-*` / `data-if` key not in the contract | `"titel" is not in the view contract (expected one of: …)` |
-| a key used inside a `data-each` row that is not an item field | `"name" is not a field of rows's items` |
-| `data-each` on a key that is not a list, or nested in another list | `"items" is not in the view contract`, `… is nested in another data-each` |
+| a key used inside a `data-each` row that is not an item field (inside a nested row, a field of the inner item) | `"name" is not a field of rows's items`, `"prompt" is not a field of questions.options's items` |
+| `data-each` on a key that is not a list; inside a row, on a key that is not a list field of the row's item | `"items" is not in the view contract`, `"rows" is not a field of rows's items` |
 | `data-each` without `data-key`, or a `data-key` that is not an item field | `has no data-key`, `"uid" is not a field of rows's items` |
 | `data-event` the engine does not accept | `"delete" is not an event the engine accepts (expected one of: …)` |
 | an event sent from the wrong place, or with or without a value against the contract | `"remove" must be sent from a row of rows`, `"rename" expects a value, but <button> sends none` |
