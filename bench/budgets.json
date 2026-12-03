@@ -120,6 +120,10 @@
     {
       "workItem": "WI-0165",
       "change": "Added the store timing budgets (LCP-078), measured with npm run bench -- --only store --runs 5 on 2026-10-08 (bench/results/store-baseline-2026-10-08.json: Linux, 4-core Xeon @ 2.80 GHz, Chromium 141.0.7390.37 and WebKit 26.0 through Playwright 1.56.1). Each budget is twice the worse engine's p95 (the worst of five runs), rounded up to a whole millisecond, replacing the provisional LCP-078 numbers. A first 3-run baseline under-sampled the tail: a re-run exceeded two of its budgets, so the baseline was retaken with five runs before any budget was recorded. The F# package's cost in a full-trimmed WebAssembly publish was measured the same day (+94,570 bytes brotli, +238,950 raw) and is budgeted at 10% headroom."
+    },
+    {
+      "workItem": "WI-0186",
+      "change": "Re-baselined kernel-with-store after protocol 1.5 nested view lists and the one-root template check (kemiller2002/limen#108, #121, WI-0185): the kernel's start-time check for a template's second root and the generated decoder's nested-list case. Measured against main 090f821: every profile that loads the kernel grew by about 1011 raw and 265-280 gzip bytes; kernel-with-store went from 35830 to 36107 gzip bytes, 267 over its 35840 budget (it had 10 bytes of headroom). Only that profile is re-baselined (156349 raw, 36107 gzip; budgets 172032 and 39936, baseline plus 10% rounded up to a whole KiB, which lowers its raw budget). Every other profile stays within its existing budget and keeps its baseline."
     }
   ],
   "profiles": [
@@ -632,12 +636,12 @@
         "dist/capabilities/peer/"
       ],
       "baseline": {
-        "rawBytes": 161302,
-        "gzipBytesBundled": 32118
+        "rawBytes": 156349,
+        "gzipBytesBundled": 36107
       },
       "budget": {
-        "rawBytes": 178176,
-        "gzipBytesBundled": 35840
+        "rawBytes": 172032,
+        "gzipBytesBundled": 39936
       }
     },
     {
