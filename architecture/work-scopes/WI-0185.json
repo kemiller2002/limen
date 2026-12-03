@@ -1,0 +1,26 @@
+{
+  "workItem": "WI-0185",
+  "reference": "kemiller2002/limen#108 (nested view lists, needed by Signal WI-0099 and Aevor) and a new issue: a data-if/data-each template with more than one root element silently dropped every root after the first (found in Aevor, where it hid the GM ruling form). Owner-authorized completion sprint to 2026-12-06.",
+  "placement": "Core kernel (src/kernel) and the Core wire contract: an additive Items variant for a ViewItem field (protocol 1.5), regenerated bindings, tests, docs and a minor version bump. No engine, dependency, binding-primitive, capability-family or guardrail change.",
+  "guardrail": false,
+  "paths": [
+    ".ros/**",
+    "architecture/work-scopes/WI-0185.json",
+    "src/kernel/**",
+    "contract/core.contract.json",
+    "src/generated/**",
+    "guests/csharp/Limen.Contract/Generated/**",
+    "guests/fsharp/Limen.Contract/Generated/**",
+    "guests/rust/limen-contract/src/limen_core.rs",
+    "conformance/vectors/**",
+    "test/**",
+    "docs/**",
+    "examples/**",
+    "README.md",
+    "CHANGELOG.md",
+    "package.json",
+    "package-lock.json"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}
