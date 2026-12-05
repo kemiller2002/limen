@@ -1,0 +1,16 @@
+{
+  "workItem": "WI-0185",
+  "reference": "Echelon completion sprint 2026-11-30..2026-12-06: adopt the shared echelon.release/v2 contract; supersedes kemiller2002/limen#75, which declared the obsolete package name @echelon-foundry/typescript-wasm-kernel",
+  "placement": "Release distribution wiring only, no runtime behaviour. release/echelon.release-input.json declares the npm package artifact; publish.yml generates the echelon.release/v2 manifest from the exact packed bytes through the Echelon Registry's pinned release-contract action, validates it against the registry schema before npm publish, attests it and attaches it to the GitHub release. ci.yml proves the same generation and schema validation on every pull request. Every existing release gate (version equals package.json, commit on main, CI passed) is kept; triggers are unchanged (tag push or dispatch only).",
+  "guardrail": true,
+  "paths": [
+    "architecture/work-scopes/WI-0185.json",
+    ".github/workflows/publish.yml",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "release/echelon.release-input.json",
+    "release/validate-release-manifest.fsx"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}

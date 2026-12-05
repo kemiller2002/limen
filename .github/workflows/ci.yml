@@ -67,6 +67,43 @@ jobs:
       - name: Clean-room install of the packed tarball
         run: npm run check:clean-room
 
+      # The shared Echelon release contract (echelon.release/v2), proven on
+      # every push and pull request the way publish.yml generates it at release
+      # time: the registry's pinned release-contract action over a packed
+      # archive, then the registry schema at the same commit. --ignore-scripts
+      # because prepack would re-run everything above; this archive carries
+      # only this platform's CLI binary, which changes its digest but not the
+      # contract being proven. Last, because the action selects .NET 10.
+      - name: Pack an archive for the release-contract check
+        id: release-facts
+        shell: bash
+        run: |
+          mkdir -p release
+          npm pack --ignore-scripts --pack-destination ./release
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Generate the shared Echelon release manifest
+        uses: kemiller2002/echelon-registry/actions/release-contract@f26c9b7ce8da71989213e50bcc59192516e853ec
+        with:
+          release-input: release/echelon.release-input.json
+          artifact-dir: release
+          output: release/echelon-release.json
+          version: ${{ steps.release-facts.outputs.version }}
+          tag: v${{ steps.release-facts.outputs.version }}
+          commit: ${{ github.event.pull_request.head.sha || github.sha }}
+          release-stage: stable
+
+      - name: Validate the release manifest against the registry schema
+        env:
+          ECHELON_REGISTRY_SHA: f26c9b7ce8da71989213e50bcc59192516e853ec
+        shell: bash
+        run: |
+          schema="$RUNNER_TEMP/release-manifest-v2.schema.json"
+          curl -fsSL --retry 3 -o "$schema" \
+            "https://raw.githubusercontent.com/kemiller2002/echelon-registry/${ECHELON_REGISTRY_SHA}/schemas/release-manifest-v2.schema.json"
+          dotnet fsi release/validate-release-manifest.fsx -- "$schema" release/echelon-release.json
+          cat release/echelon-release.json
+
   # Architectural placement is checked per commit: each commit names one work
   # item and stays inside that item's declared scope; guardrail-owned paths
   # change only under a guardrail-scoped item (architecture/guardrails.json).
