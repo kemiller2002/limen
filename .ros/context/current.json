@@ -4,7 +4,7 @@
   "repository": "limen",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-08-21T21:37:39.495Z",
-  "updatedAt": "2026-12-05T00:19:00Z",
+  "updatedAt": "2026-12-05T00:23:41Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4775,13 +4775,47 @@
     {
       "id": "WI-0185",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-05T00:19:00Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": ".github/workflows/publish.yml"
+        },
+        {
+          "type": "implementation",
+          "path": "release/echelon.release-input.json"
+        },
+        {
+          "type": "tests",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "updatedAt": "2026-12-05T00:23:41Z",
       "telemetryExecutionIds": [
         "EXE-20261205T001901006Z-737dc27b"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "4bcacc03ca5b28af6199ac32",
+        "recordedAt": "2026-12-05T00:23:36Z",
+        "executionId": "EXE-20261205T001901006Z-737dc27b",
+        "repository": "limen",
+        "branch": "claude/limen-release-v2",
+        "commit": "291d2ac8c9bd14d8e1e99b2fd605cc07646d73a4",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/limen"
+        },
+        "remoteBranch": "claude/limen-release-v2",
+        "remoteCommit": "291d2ac8c9bd14d8e1e99b2fd605cc07646d73a4",
+        "summary": "echelon.release/v2 generation wired into publish.yml and ci.yml with schema validation; npm run check passed",
+        "nextAction": "complete WI-0185 and open the draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-05T00:23:41Z"
     }
   ]
 }

@@ -187,4 +187,4 @@
 | WI-0182 | Update agent docs to Praxis 3.25+ work command forms (backlog-transition --action ready, start/complete --id --occurred-at) | complete |  | medium |
 | WI-0183 | Adopt UI-LAYOUT-INTERACTION@1.0.0 conformance for the product site: site fixes, test/ui-conformance suite, evidence (GH-107; supersedes #109's WI-0173 which collided with main) | complete |  | medium |
 | WI-0184 | Guardrail: run the UI conformance suite as a blocking step of the Pages build, pinned to ubuntu-24.04 for Playwright (GH-107; supersedes #109's WI-0174 which collided with main) | complete |  | medium |
-| WI-0185 | Adopt the shared Echelon release v2 contract (echelon.release/v2) for the npm package: release input, registry release-contract action in publish.yml, schema-validated in CI; supersedes PR #75 | ready |  | medium |
+| WI-0185 | Adopt the shared Echelon release v2 contract (echelon.release/v2) for the npm package: release input, registry release-contract action in publish.yml, schema-validated in CI; supersedes PR #75 | complete |  | medium |

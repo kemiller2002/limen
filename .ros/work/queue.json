@@ -3013,10 +3013,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-05T00:18:57.105Z",
-      "updatedAt": "2026-12-05T00:18:59Z",
+      "updatedAt": "2026-12-05T00:23:41Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
