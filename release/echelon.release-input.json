@@ -1,0 +1,21 @@
+{
+  "schema": "echelon.release-input/v1",
+  "systemId": "limen",
+  "distributionClass": "web-package",
+  "executable": null,
+  "compatibilityAliases": [],
+  "provides": [],
+  "distribution": {
+    "mechanism": "npm",
+    "package": "@echelon-foundry/limen",
+    "url": null
+  },
+  "artifacts": [
+    {
+      "name": "echelon-foundry-limen-{version}.tgz",
+      "purpose": "package",
+      "platform": null,
+      "mediaType": "application/gzip"
+    }
+  ]
+}
