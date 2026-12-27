@@ -102,6 +102,7 @@ const renderElement = (element: Element, scope: Scope, base: string): Rendered =
       if (key === undefined) throw new ProjectionError(`data-each item missing key field "${itemKey}"`);
       return renderElement(withAttribute(root, "data-limen-key", String(key)), item, base);
     });
+    if (new Set(items.map((item) => String(item[itemKey]))).size < items.length) throw new ProjectionError(`data-each items repeat key field "${itemKey}"`);
     return { nodes: [element, ...rows.flatMap((row) => row.nodes)], refusals: rows.flatMap((row) => row.refusals) };
   }
   const misplaced = ["data-if", "data-each"].find((name) => attribute(element, name) !== undefined);
