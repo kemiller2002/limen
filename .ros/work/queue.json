@@ -3055,10 +3055,10 @@
       "description": "A same-origin redirect carried the XSRF header to another origin; a scripted submit lost unblurred text; a request never sent was reported OutcomeUnknown; renderRoute could pass its time limit; a repeated data-each key dropped a row in silence.",
       "tags": [],
       "priority": "high",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-27T23:24:16.000Z",
-      "updatedAt": "2026-12-27T23:24:17.000Z",
+      "updatedAt": "2026-12-27T23:37:53.000Z",
       "createdBy": "claude-code",
       "createdByActor": {
         "kind": "agent",
