@@ -64,7 +64,7 @@ jobs:
           fi
 
       - name: Check out the release commit
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.commit }}
           fetch-depth: 0
@@ -150,12 +150,12 @@ jobs:
       RELEASE_COMMIT: ${{ inputs.commit }}
     steps:
       - name: Check out the release tag
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -165,7 +165,7 @@ jobs:
       # cross-published from this one runner. Release must never depend on a
       # developer's machine having produced them.
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
 
@@ -313,14 +313,14 @@ jobs:
             release/echelon-release.json
 
       - name: Keep the F# packages for the release job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: limen-nuget-${{ env.RELEASE_TAG }}
           path: dist-nuget
           if-no-files-found: error
 
       - name: Keep the release manifest for the release job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: limen-release-manifest-${{ env.RELEASE_TAG }}
           path: release/echelon-release.json
@@ -352,18 +352,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out the release tag
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Fetch the attested F# packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: limen-nuget-${{ env.RELEASE_TAG }}
           path: dist-nuget
 
       - name: Fetch the attested release manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: limen-release-manifest-${{ env.RELEASE_TAG }}
           path: release-manifest
