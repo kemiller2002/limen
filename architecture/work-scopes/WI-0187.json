@@ -1,0 +1,17 @@
+{
+  "workItem": "WI-0187",
+  "reference": "Foundry campaign 2026-12: a tag such as v4 can be moved to different code after it was reviewed, so name each workflow action by commit",
+  "placement": "Workflow references only, plus the workflow text Limen installs (cli/Limen.Core/Assets.fs). No action version, trigger, permission, gate or runtime behaviour changes.",
+  "guardrail": true,
+  "paths": [
+    "architecture/work-scopes/WI-0187.json",
+    ".github/workflows/ci.yml",
+    ".github/workflows/pages.yml",
+    ".github/workflows/praxis-validation.yml",
+    ".github/workflows/publish.yml",
+    "cli/Limen.Core/Assets.fs",
+    "docs/evidence/WI-0187-action-pins.txt"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}
