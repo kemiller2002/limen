@@ -4,7 +4,7 @@
   "repository": "limen",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-08-21T21:37:39.495Z",
-  "updatedAt": "2026-12-27T22:09:34.000Z",
+  "updatedAt": "2026-12-27T22:09:51.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4820,13 +4820,43 @@
     {
       "id": "WI-0187",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-27T22:09:34.000Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "cli/Limen.Core/Assets.fs"
+        },
+        {
+          "type": "tests",
+          "path": "docs/evidence/WI-0187-action-pins.txt"
+        }
+      ],
+      "updatedAt": "2026-12-27T22:09:51.000Z",
       "telemetryExecutionIds": [
         "EXE-20261227T220937103Z-b9d403ba"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "dbce10881b6a38e31f0e22f0",
+        "recordedAt": "2026-12-27T22:09:46.000Z",
+        "executionId": "EXE-20261227T220937103Z-b9d403ba",
+        "repository": "limen",
+        "branch": "claude/pin-actions-wi-0187",
+        "commit": "e4567d64cd450435dd7d1d808306fe0846c85f59",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/limen"
+        },
+        "remoteBranch": "claude/pin-actions-wi-0187",
+        "remoteCommit": "e4567d64cd450435dd7d1d808306fe0846c85f59",
+        "summary": "Pin workflow actions to commits, in installed workflows too: applied and pushed",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-27T22:09:51.000Z"
     }
   ]
 }

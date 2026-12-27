@@ -3034,10 +3034,10 @@
       "description": "Name every external GitHub Action by commit, in Limen's own workflows and the one it installs.",
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-27T22:09:31.000Z",
-      "updatedAt": "2026-12-27T22:09:33.000Z",
+      "updatedAt": "2026-12-27T22:09:51.000Z",
       "createdBy": "claude-code",
       "createdByActor": {
         "kind": "agent",
