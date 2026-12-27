@@ -3027,6 +3027,27 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0187",
+      "title": "Pin workflow actions to commits, in installed workflows too",
+      "description": "Name every external GitHub Action by commit, in Limen's own workflows and the one it installs.",
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-27T21:43:09.000Z",
+      "updatedAt": "2026-12-27T21:43:10.000Z",
+      "createdBy": "claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }
