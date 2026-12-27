@@ -179,6 +179,46 @@ test("submitting a form flushes a pending change-bound field before its own even
   });
 });
 
+// The engine projects both fields, so its answer to the first one redraws the
+// second with the old value. Every field is read before any is sent (WI-0188).
+const TWO_FIELDS = `<form data-event="save"><input data-event="setA" data-bind-value="a"><textarea data-event="setB" data-bind-value="b"></textarea></form>`;
+
+test("a scripted submit keeps text typed in a controlled field that has not been blurred (WI-0188)", async () => {
+  const state = { a: "old-a", b: "old-b" };
+  const transport = new ScriptedTransport((message) => {
+    if (message.kind === "Event" && message.event.name === "setA") state.a = message.event.value ?? "";
+    if (message.kind === "Event" && message.event.name === "setB") state.b = message.event.value ?? "";
+    return respond({ view: { ...state } });
+  });
+  await withDom(TWO_FIELDS, async (document) => {
+    await new BrowserKernel(transport, document).start();
+    const typed = document.querySelector("textarea")!;
+    typed.value = "typed, not blurred";
+    document.querySelector("form")!.requestSubmit();
+    await flush();
+    const events = transport.calls.flatMap((message) => (message.kind === "Event" ? [[message.event.name, message.event.value]] : []));
+    assert.deepEqual(events, [["setA", "old-a"], ["setB", "typed, not blurred"], ["save", undefined]]);
+    assert.equal(typed.value, "typed, not blurred");
+  });
+});
+
+test("a field that fails to send stops the submit, and the failure is reported (WI-0188)", async () => {
+  const { sink, events: reported } = collectDiagnostics();
+  const transport = new ScriptedTransport((message) => {
+    if (message.kind === "Event" && message.event.name === "setA") throw new Error("engine lost");
+    return respond({ view: { a: "", b: "" } });
+  });
+  await withDom(TWO_FIELDS, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    document.querySelector("textarea")!.value = "typed";
+    document.querySelector("form")!.requestSubmit();
+    await flush();
+    assert.deepEqual(transport.calls.flatMap((message) => (message.kind === "Event" ? [message.event.name] : [])), ["setA"]);
+    assert.equal(document.querySelector("textarea")!.value, "typed");
+    assert.deepEqual(reported.filter((event) => event.kind === "BridgeError"), [{ kind: "BridgeError", phase: "dispatch", detail: "Error: engine lost" }]);
+  });
+});
+
 // Regression for finding P-1. #applyIf/#applyEach used to bind the cloned root
 // while it was still detached, so `el.form` was null and the pending-field
 // flush never registered — a conditionally-shown field edited without blurring
@@ -577,6 +617,19 @@ test("data-each renders one keyed instance per item and removes instances whose 
     view = { items: [{ id: "2", label: "Two" }] };
     await tick(document);
     assert.deepEqual(Array.from(document.querySelectorAll("li")).map((li) => li.textContent), ["Two"]);
+  });
+});
+
+test("a repeated data-each key is reported and the projection refused, never a row dropped in silence (WI-0188)", async () => {
+  const lists = [[{ id: "1", label: "first" }], [{ id: "1", label: "changed" }, { id: 1, label: "second" }, { id: "2", label: "third" }]];
+  const { sink, events: reported } = collectDiagnostics();
+  const transport = new ScriptedTransport((message) => respond({ view: { items: lists[message.kind === "Initialize" ? 0 : 1] ?? [] } }));
+  await withDom(`<ul><template data-each="items" data-key="id"><li data-text="label"></li></template></ul><button data-event="tick"></button>`, async (document) => {
+    await new BrowserKernel(transport, document, sink).start();
+    document.querySelector("button")!.click();
+    await flush();
+    assert.deepEqual(Array.from(document.querySelectorAll("li"), (row) => row.textContent), ["first"], "the last good list stays");
+    assert.deepEqual(reported.filter((event) => event.kind === "BridgeError"), [{ kind: "BridgeError", phase: "projection", detail: `data-each items repeat key field "id"` }]);
   });
 });
 

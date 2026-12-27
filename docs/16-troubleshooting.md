@@ -145,6 +145,7 @@ If the key is merely misspelled, work down this list:
 | `data-each="x" requires data-key` | `data-key` missing — it is mandatory |
 | `requires an array view value` | the key is absent or not an array |
 | `data-each item missing key field "id"` | items lack the field named by `data-key` |
+| `data-each items repeat key field "id"` | two items have the same key; the whole projection is refused |
 | `template must contain exactly one root element` | zero or multiple roots |
 
 Project `[]` when empty — never omit the key.

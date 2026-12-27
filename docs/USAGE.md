@@ -64,7 +64,9 @@ Notes:
   `data-on="keydown"` for keyboard-triggered intents.
 - Before a form's own `data-event` fires, the kernel flushes any pending
   `change`-bound fields within it (via the native `.form` association), so a
-  field edited without blurring still reaches the engine before submit. This
+  field edited without blurring still reaches the engine before submit. All
+  fields are read before any is sent, and a field that cannot be sent stops
+  the submit. This
   is a purely mechanical "commit before the coarser action" behavior — the
   kernel does not know these fields form one logical draft, only that they're
   declared bindings inside the same `<form>`. It flushes only what a native

@@ -16,6 +16,24 @@ exhaustive lists.
 
 ## [Unreleased]
 
+- **Five fixes from a repository review (WI-0188).**
+  - **Security:** a request with an `xsrf` binding no longer follows
+    redirects, so a same-origin URL that redirects elsewhere cannot carry the
+    token to another origin. This includes redirects within your own origin: a
+    read is then `Failure { network }`, a write
+    `OutcomeUnknown { connection-lost }`. Give such a request the final URL.
+  - A form submitted from script (a Ctrl+Enter shortcut) no longer loses text
+    typed in a field that was not blurred: every field is read before any is
+    sent. If a field cannot be sent, the submit is not sent.
+  - A write that was never sent (a malformed URL, an illegal header, an `xsrf`
+    cookie that does not decode) is `Failure { network }`, not
+    `OutcomeUnknown`.
+  - `renderRoute` keeps to `timeoutMs` while a request or the engine is still
+    busy. It rejects if the engine gives no first projection in that time.
+  - A `data-each` list with a repeated key is refused and reported, as one with
+    a missing key already was. Before, one row vanished in silence. The server
+    renderer throws `ProjectionError`.
+
 - **Guest payload budget (WI-0046, WI-0047, #19).** The F# guest was trimmed
   in WI-0143 and the kernel's codec and package root in WI-0142 and #61; this
   closes the two items and keeps them closed.

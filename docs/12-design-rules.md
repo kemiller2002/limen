@@ -129,7 +129,7 @@ and scalar. *(Runtime throw → `BridgeError`)*
 absent. *(Runtime throw)*
 
 **5.3 — MUST.** `data-each` item keys MUST be stable and unique. An array index
-MUST NOT be used. *(Review)*
+MUST NOT be used. *(Uniqueness: runtime → `BridgeError`; the rest: review)*
 
 **5.4 — MUST.** A `data-if` or `data-each` template MUST contain exactly one
 root element. *(Runtime throw)*

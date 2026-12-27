@@ -44,6 +44,9 @@ export const serveHttp = (request: IncomingMessage, response: ServerResponse): b
         xsrfSent: request.headers["x-xsrf-token"] !== undefined,
       }));
       return true;
+    case "/__limen/http/redirect":
+      response.writeHead(307, { Location: "/__limen/http/whoami" }).end();
+      return true;
     case "/__limen/http/upload": {
       // Consumes the whole body and reports its size, its content type and,
       // for multipart, the part names and file names it saw.

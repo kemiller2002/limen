@@ -144,7 +144,8 @@ type HttpEffectRequest = {
   aborted and reported as `OutcomeUnknown`.
 - **Protocol 1.3 options** — how the body comes back (`response`), which
   response headers come back (`responseHeaders`), whether cookies go
-  (`credentials`), and a same-origin XSRF cookie-to-header binding (`xsrf`).
+  (`credentials`), and a same-origin XSRF cookie-to-header binding (`xsrf`),
+  which also refuses redirects.
   Each is explicit, and each is absent by default. See
   [43-http-profiles.md](43-http-profiles.md).
 
@@ -181,7 +182,7 @@ back.
 | Outcome | Means | Typically |
 | --- | --- | --- |
 | `Success` | a response arrived and its body parsed as JSON | check `status`, then decode `body` |
-| `Failure { network }` | `fetch` threw for `GET`, `HEAD` or `OPTIONS`, or while offline — nothing can have changed | retryable |
+| `Failure { network }` | `fetch` threw for `GET`, `HEAD` or `OPTIONS`, or while offline, or the request could not be built and `fetch` was never called — nothing can have changed | retryable, unless the request itself is malformed |
 | `Failure { invalid-response, status }` | responded, but the body was not JSON | depends on `status`: a 5xx error page is often retryable, a malformed 200 never is |
 | `Failure { too-large, status }` | a `text` or `base64` body passed 8 MiB | use the transfer profile, or ask for less |
 | `Failure { aborted }` | aborted for a reason that was neither cancel nor timeout | rare |
@@ -233,7 +234,8 @@ The same holds when the connection drops under a write. `fetch` throws one
 `TypeError` whether a `POST` never left or was cut off after the server had
 it, and Chromium may already have resent it once. So from protocol 1.4 a
 thrown `POST`, `PUT`, `PATCH` or `DELETE` is `OutcomeUnknown { connection-lost }`
-unless the browser was offline when the request was made. A thrown `GET` is
+unless the browser was offline when the request was made, or the request could
+not be built and was never sent. A thrown `GET` is
 still `Failure { network }`: reading twice changes nothing.
 
 **What to do depends entirely on the method, and only the engine knows:**

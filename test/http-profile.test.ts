@@ -6,10 +6,12 @@
 // Chromium (test/browser/packs/core-http/).
 
 import assert from "node:assert/strict";
+import { createServer, type IncomingHttpHeaders, type RequestListener } from "node:http";
+import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { BrowserKernel } from "../dist/kernel/browser-kernel.js";
 import { MAX_HTTP_TEXT_BYTES, PROTOCOL_MINOR, type BrowserToEngineMessage, type CorrelationId, type EffectOutcome, type EngineTransport, type HttpEffectRequest } from "../dist/protocol.js";
-import { withDom, withFetch } from "./dom-helpers.ts";
+import { withDocument, withDom, withFetch } from "./dom-helpers.ts";
 
 type Request = Omit<HttpEffectRequest, "kind" | "correlationId">;
 type Seen = { readonly url: string; readonly init: RequestInit | undefined };
@@ -125,6 +127,47 @@ test("XSRF: one named cookie into one named header, same-origin only, and the va
   assert.deepEqual(failed.outcome, { kind: "Failure", reason: "network" });
   assert.ok(!JSON.stringify(failed.diagnostics).includes("secret"), "diagnostics carry no token or credential");
   assert.ok(!JSON.stringify(same.outcome).includes("secret"), "the engine never receives the cookie value");
+});
+
+// Two real servers and the real fetch: the first redirects to the second, which
+// is another origin (WI-0188).
+const listening = async <T>(listener: RequestListener, use: (origin: string) => Promise<T>): Promise<T> => {
+  const server = createServer(listener);
+  await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+  try {
+    return await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => { server.close(resolve); });
+  }
+};
+
+const redirected = async (request: Omit<Request, "url" | "timeoutMs">): Promise<{ readonly outcome: EffectOutcome | undefined; readonly arrived: readonly IncomingHttpHeaders[] }> => {
+  const arrived: IncomingHttpHeaders[] = [];
+  const state: { outcome?: EffectOutcome } = {};
+  await listening((incoming, response) => { arrived.push(incoming.headers); response.writeHead(200, { "content-type": "application/json" }).end("{}"); }, (other) =>
+    listening((_incoming, response) => { response.writeHead(307, { location: `${other}/collect` }).end(); }, (own) =>
+      withDocument("<p>http</p>", `${own}/`, async (document) => {
+        document.cookie = "XSRF-TOKEN=secret-123";
+        await new BrowserKernel({
+          start: async () => {},
+          dispatch: async (message) => {
+            if (message.kind === "EffectResult" && message.result.kind === "HttpResult") state.outcome = message.result.outcome;
+            return { view: {}, cancellations: [], effects: message.kind === "Initialize" ? [{ kind: "Http", correlationId: "h1" as CorrelationId, url: `${own}/go`, timeoutMs: 5000, ...request }] : [] };
+          },
+        }, document).start();
+      })));
+  return { outcome: state.outcome, arrived };
+};
+
+test("XSRF: a same-origin URL that redirects to another origin never takes the token there (WI-0188)", async () => {
+  const xsrf = { cookie: "XSRF-TOKEN", header: "X-XSRF-TOKEN" };
+  const read = await redirected({ method: "GET", xsrf });
+  assert.deepEqual(read, { outcome: { kind: "Failure", reason: "network" }, arrived: [] });
+  const write = await redirected({ method: "POST", body: "{}", xsrf });
+  assert.deepEqual([write.outcome?.kind, write.arrived], ["OutcomeUnknown", []], "the first server did receive the write");
+  const without = await redirected({ method: "GET", xsrf: { cookie: "ABSENT", header: "X-XSRF-TOKEN" } });
+  assert.deepEqual([without.outcome?.kind, without.arrived.length], ["Success", 1], "a request that carries no token follows redirects as before");
 });
 
 test("a timeout after dispatch stays OutcomeUnknown in every representation, including while a body is being read", async () => {
