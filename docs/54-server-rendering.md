@@ -32,11 +32,17 @@ yours.
    refused with `RenderRefused`, never half-rendered.
 3. **Effects run until the engine stops asking,** within `maxRounds`
    (default 8) and `timeoutMs` (default 5000). If a budget runs out, the page
-   shows the last projection and `settled` is `false`.
+   shows the last projection and `settled` is `false`. `timeoutMs` covers the
+   whole render: a request still open when it runs out is aborted, whatever its
+   own `timeoutMs`, and an engine still working is not waited for. If the
+   engine has not given its first projection by then, there is nothing to
+   render and `renderRoute` rejects. Code that blocks the thread cannot be
+   interrupted.
 4. **The settled projection is written into the page, head included.** The
    binding rules are the kernel's own (`src/kernel/binding-policy.ts`):
    - an unsafe URL is not written, and is reported in `refusals`;
-   - a forbidden binding throws `ProjectionError`, with the kernel's message.
+   - a forbidden binding, or a repeated `data-each` key, throws
+     `ProjectionError`, with the kernel's message.
 
 The server's engine instance lives for one render and is then discarded. The
 browser's engine starts from the same location and owns everything after. There
@@ -47,7 +53,7 @@ is no second authority, and the renderer never imports `BrowserKernel`
 
 | Request | Server answer |
 | --- | --- |
-| `Http` | performed through your fetch, with the kernel's outcome rules: a timeout is `OutcomeUnknown`, and so is a thrown write (`connection-lost` from protocol 1.4); a thrown read is `Failure{network}`. Without a fetch, `Failure{network}`. |
+| `Http` | performed through your fetch, with the kernel's outcome rules: a timeout is `OutcomeUnknown`, and so is a thrown write (`connection-lost` from protocol 1.4); a thrown read, or a URL that does not parse, is `Failure{network}`. Without a fetch, `Failure{network}`. |
 | `Storage`, `Clipboard`, `Navigation` | `Failure{unavailable}` |
 | any optional `Capability` | `Unsupported{not-negotiated}` |
 

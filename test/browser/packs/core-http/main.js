@@ -67,6 +67,15 @@ const noXsrf = await http({ url: "/__limen/http/whoami", method: "POST", body: "
 const withXsrf = await http({ url: "/__limen/http/whoami", method: "POST", body: "{}", xsrf: { cookie: "XSRF-TOKEN", header: "X-XSRF-TOKEN" } });
 expect("the XSRF binding copies the cookie into the header, and only when asked; the token never reaches the engine", noXsrf.body.xsrfSent === false && withXsrf.body.xsrfMatches === true && !JSON.stringify(withXsrf).includes("tok-789"), { noXsrf, withXsrf });
 
+// The page's policy forbids other origins, so this redirect stays on this one:
+// what is proven is that the browser follows none for a request with the token.
+const followed = await http({ url: "/__limen/http/redirect" });
+const refusedRead = await http({ url: "/__limen/http/redirect", xsrf: { cookie: "XSRF-TOKEN", header: "X-XSRF-TOKEN" } });
+const refusedWrite = await http({ url: "/__limen/http/redirect", method: "POST", body: "{}", xsrf: { cookie: "XSRF-TOKEN", header: "X-XSRF-TOKEN" } });
+expect("a request that carries the XSRF token refuses redirects; one that does not follows them", followed.kind === "Success" && refusedRead.kind === "Failure" && refusedRead.reason === "network" && refusedWrite.kind === "OutcomeUnknown", { followed, refusedRead, refusedWrite });
+const unsent = await http({ url: "/__limen/http/whoami", method: "POST", body: "{}", headers: { "x-note": "two\nlines" } });
+expect("a write the browser refuses to build is Failure{network}: it was never sent", unsent.kind === "Failure" && unsent.reason === "network", unsent);
+
 // --- OutcomeUnknown ------------------------------------------------------------
 const slow = await http({ url: "/__limen/http/slow", method: "POST", body: "{}", timeoutMs: 100, response: "text" });
 expect("a timeout after dispatch is OutcomeUnknown, never a confident failure", slow.kind === "OutcomeUnknown" && slow.reason === "timeout-after-dispatch", slow);

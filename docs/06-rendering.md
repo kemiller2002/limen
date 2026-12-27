@@ -214,7 +214,10 @@ Items are tracked by their key across projections:
 Reusing nodes preserves focus, caret position, uncommitted input, and running
 animations across reorders. It also means **keys must be stable and unique**. A
 key derived from the array index defeats all of it — every item's identity
-changes when one is inserted.
+changes when one is inserted. A projection in which two items share a key is
+refused whole and reported, exactly as one with a missing key is: the page
+keeps its last good state, and no row is dropped in silence. Keys are compared
+as text, so `1` and `"1"` are the same key.
 
 #### Nested lists are not supported
 

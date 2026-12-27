@@ -75,8 +75,16 @@ cookie (`XSRF-TOKEN`) and requiring its value back in a header
 ```
 
 The kernel copies **that one cookie** into **that one header**, and it does so
-**only when the URL is same-origin**, so a token can never be sent to another
-origin. If the cookie is absent, no header is added, and the server's own
+**only when the URL is same-origin**. A request that carries the token also
+**refuses every redirect**, to its own origin or another: the browser would
+otherwise carry the header along to wherever the redirect points, and the
+kernel cannot see where that is first. So the token never reaches another
+origin. A refused redirect is a thrown `fetch`: `Failure { network }` for a
+read, and `OutcomeUnknown { connection-lost }` for a write, because the server
+that answered with the redirect did receive it. Give such a request the final
+URL. A request without the token follows redirects as before.
+
+If the cookie is absent, no header is added, and the server's own
 check decides. The value never reaches the engine and is never logged.
 Headers the engine sets itself still win on a name conflict.
 
@@ -106,7 +114,9 @@ rejects. So a thrown `POST`, `PUT`, `PATCH` or `DELETE` while online is
 `OutcomeUnknown { connection-lost }`: the server may have it, possibly twice.
 A thrown `GET`, `HEAD` or `OPTIONS`, or any request made while
 `navigator.onLine` is `false`, is `Failure { network }`, because nothing can
-have changed. Reconciling an unknown write is the engine's job. Send an
+have changed. So is a request the browser refuses to build, for which `fetch`
+is never called: a malformed URL, an illegal header value, or an `xsrf` cookie
+that does not decode (`100%`). Reconciling an unknown write is the engine's job. Send an
 idempotency key, then ask the server; the offline outbox
 ([conformance/outbox](../conformance/outbox/README.md)) is one way to structure
 that. See P-4 in [DOCUMENTATION-AUDIT.md](DOCUMENTATION-AUDIT.md).
@@ -207,7 +217,7 @@ mutation check confirmed the vectors are not vacuous: making an unknown
 
 | Evidence | Where |
 | --- | --- |
-| JSON regression; text; base64 bytes; none for HEAD, 204 and OPTIONS; too-large read incrementally and abandoned; exact response headers only when asked; each credentials mode passed exactly; XSRF same-origin, absolute same-origin, cross-origin refused, missing cookie, and no secret in diagnostics or outcomes; OutcomeUnknown in every representation | [`test/http-profile.test.ts`](../test/http-profile.test.ts) |
+| JSON regression; text; base64 bytes; none for HEAD, 204 and OPTIONS; too-large read incrementally and abandoned; exact response headers only when asked; each credentials mode passed exactly; XSRF same-origin, absolute same-origin, cross-origin refused, a redirect to another origin refused (two real servers), missing cookie, and no secret in diagnostics or outcomes; OutcomeUnknown in every representation | [`test/http-profile.test.ts`](../test/http-profile.test.ts) |
 | Transfer: no listener without progress; throttled progress per direction with the final value; a picked file by id and as multipart (FormData built inside the pack, the file's own name unless given, cross-realm files); the files pack's accessor and release; text, base64, none, invalid-response, network, cancel, OutcomeUnknown; validation, including `omit` refused; conformance suite | [`test/transfer.test.ts`](../test/transfer.test.ts) |
 | The same against real `fetch` in Chromium, including real response headers (and `Set-Cookie` withheld by the browser), real cookies with `omit` against the default, and the XSRF header checked by the server | [`test/browser/packs/core-http/`](../test/browser/packs/core-http/), [`test/browser/servers/http.ts`](../test/browser/servers/http.ts), `npm run smoke:packs` |
 | Engine-side policy: 42 language-neutral cases (interceptor order, retry by idempotency and outcome, Retry-After, revalidation, invalidation, polling backoff), run against the F# reference in `npm run test:libraries` | [`conformance/http/`](../conformance/http/), [`libraries/fsharp/Limen.Http`](../libraries/fsharp/Limen.Http/) |

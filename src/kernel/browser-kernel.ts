@@ -123,6 +123,7 @@ function listProblem(listKey: string, itemKey: string, raw: ViewValue | undefine
   const items = raw as readonly ViewItem[];
   const missing = items.find((item) => item[itemKey] === undefined);
   if (missing !== undefined) return `data-each item missing key field "${itemKey}"`;
+  if (new Set(items.map((item) => String(item[itemKey]))).size < items.length) return `data-each items repeat key field "${itemKey}"`;
   return firstProblem(items.map((item) => () => check(item)));
 }
 
@@ -302,9 +303,9 @@ export class BrowserKernel {
   // indistinguishable to the engine — and would overwrite the first one's
   // abort controller — so it is refused, never executed.
   readonly #inFlight = new Set<CorrelationId>();
-  // The element is kept alongside its callback so an unmounted binding (a
+  // The element is kept alongside its reader so an unmounted binding (a
   // data-if that closed, a data-each row removed) can be pruned at flush time.
-  readonly #flushable = new Map<HTMLFormElement, Array<{ readonly element: HTMLElement; readonly fire: () => Promise<void> }>>();
+  readonly #flushable = new Map<HTMLFormElement, Array<{ readonly element: HTMLElement; readonly read: () => BrowserToEngineMessage }>>();
   readonly #root: Scope = emptyScope();
   // Rendered markup a binding will adopt or remove: never bound where it stands.
   readonly #awaitingAdoption = new WeakSet<Element>();
@@ -508,7 +509,6 @@ export class BrowserKernel {
   #bindEvent(el: HTMLElement, itemKey: string | undefined): void {
     const name = el.getAttribute("data-event")!;
     const trigger = el.getAttribute("data-on") ?? TRIGGER_BY_TAG[el.tagName] ?? "click";
-    const fire = (): Promise<void> => this.#fire(el, name, itemKey, null);
     el.addEventListener(trigger, (domEvent) => {
       if (trigger === "submit") domEvent.preventDefault();
       // An input event during IME composition carries text the user has not
@@ -522,7 +522,7 @@ export class BrowserKernel {
     const form = "form" in el ? (el as HTMLInputElement).form : null;
     if (trigger !== "submit" && form !== null) {
       const pending = this.#flushable.get(form) ?? [];
-      pending.push({ element: el, fire });
+      pending.push({ element: el, read: () => this.#read(el, name, itemKey, null) });
       this.#flushable.set(form, pending);
     }
   }
@@ -530,20 +530,25 @@ export class BrowserKernel {
   async #fire(el: HTMLElement, name: string, itemKey: string | undefined, submitter: HTMLElement | null): Promise<void> {
     if (el instanceof HTMLFormElement) {
       if (!el.reportValidity()) return;
-      // Prune bindings whose element has since been unmounted. Without this,
-      // repeatedly toggling a conditional section accumulates stale callbacks
-      // and dispatches events for elements no longer on the page.
+      // Prune bindings whose element has since been unmounted.
       const pending = this.#flushable.get(el) ?? [];
       const live = pending.filter((entry) => entry.element.isConnected);
       if (live.length !== pending.length) this.#flushable.set(el, live);
-      for (const entry of live.filter((candidate) => contributesToSubmission(candidate.element))) await entry.fire();
+      // Read every field before sending any: an answer can redraw the rest.
+      // The submit follows only if every field was sent.
+      const edits = live.filter((entry) => contributesToSubmission(entry.element)).map((entry) => entry.read());
+      for (const edit of edits) if (!await this.#send(edit)) return;
     }
+    await this.#send(this.#read(el, name, itemKey, submitter));
+  }
+
+  #read(el: HTMLElement, name: string, itemKey: string | undefined, submitter: HTMLElement | null): BrowserToEngineMessage {
     const value = readValue(el);
     // A 1.1 engine's strict decoder would refuse fields it has never heard of,
     // so control state is sent only to an engine that negotiated 1.2.
     const state = this.#speaks(2) ? readControlState(el, submitter) : {};
     const event: SemanticEvent = { ...makeEvent(name, itemKey, value), ...state, ...(state.values !== undefined ? { values: [...state.values] } : {}) };
-    await this.#send({ kind: "Event", event });
+    return { kind: "Event", event };
   }
 
   #speaks(minor: number): boolean {
@@ -551,32 +556,32 @@ export class BrowserKernel {
   }
 
   // The single chokepoint every engine round-trip passes through. A failure
-  // here is a bridge/transport/DOM integration failure, not a domain
-  // outcome — it is reported to diagnostics and does not propagate, so one
-  // bad projection or a dead transport cannot crash the page or silently
-  // corrupt already-applied view state.
-  async #send(message: BrowserToEngineMessage): Promise<void> {
+  // here is a bridge/transport/DOM integration failure, not a domain outcome:
+  // it is reported to diagnostics and does not propagate, so it cannot crash
+  // the page. Returns whether the engine got the message.
+  async #send(message: BrowserToEngineMessage): Promise<boolean> {
     // A disposed kernel is silent: its page belongs to another kernel now.
-    if (this.#phase.kind === "Disposed") return;
+    if (this.#phase.kind === "Disposed") return false;
     // Nothing flows before the handshake is verified, or ever after it failed.
     if (this.#phase.kind !== "Running") {
       this.#diagnostics.report({ kind: "BridgeError", phase: "protocol", detail: `${message.kind} not dispatched: kernel is ${this.#phase.kind}` });
-      return;
+      return false;
     }
     let response: EngineToBrowserMessage;
     try {
       response = await this.transport.dispatch(message);
     } catch (error) {
       this.#diagnostics.report({ kind: "BridgeError", phase: "dispatch", detail: String(error) });
-      return;
+      return false;
     }
     // A handshake is an answer to Initialize only. Anywhere else it is a
     // protocol violation, and the response carrying it is not applied.
     if (response.handshake !== undefined) {
       this.#diagnostics.report({ kind: "BridgeError", phase: "protocol", detail: `handshake in response to ${message.kind}` });
-      return;
+      return true;
     }
     await this.#apply(response);
+    return true;
   }
 
   async #apply(response: EngineToBrowserMessage): Promise<void> {
@@ -768,32 +773,19 @@ export class BrowserKernel {
     return { kind: "HttpResult", correlationId: effect.correlationId, outcome };
   }
 
-  // The kernel classifies transport-level outcomes only — it never decides
-  // what a status code or a decoded body means; that is the engine's job.
-  // A timeout is always reported as OutcomeUnknown, never a confident
-  // Failure: fetch() may already have sent the request before the abort
-  // fires, so the kernel cannot claim the effect did not occur.
-  //
-  // Protocol 1.3 options (response representation, response headers,
-  // credentials, XSRF binding) are all explicit on the request; absent, the
-  // request is exactly the JSON request of 1.0.
+  // Transport-level outcomes only: what a status or a body means is the
+  // engine's job. A timeout is OutcomeUnknown, never a confident Failure: the
+  // request may already have been sent. Protocol 1.3 options are explicit;
+  // absent, this is exactly the JSON request of 1.0.
   async #runHttp(effect: HttpEffectRequest, controller: AbortController): Promise<EffectOutcome> {
     const representation = effect.response ?? "json";
-    // navigator.onLine false proves the browser has no network, so a request
-    // made now cannot have left it.
+    // Offline, a request made now cannot have left the browser.
     const offlineAtDispatch = this.document.defaultView?.navigator.onLine === false;
+    const init = requestInit(this.document, effect, controller.signal);
+    // Never sent, so nothing can have changed: a confident Failure.
+    if (init === undefined) return { kind: "Failure", reason: "network" };
     try {
-      const response = await fetch(effect.url, {
-        method: effect.method,
-        signal: controller.signal,
-        headers: {
-          ...(representation === "json" ? { accept: "application/json" } : {}),
-          ...xsrfHeader(this.document, effect),
-          ...effect.headers,
-        },
-        ...(effect.credentials !== undefined ? { credentials: effect.credentials } : {}),
-        ...(effect.body !== undefined ? { body: effect.body } : {}),
-      });
+      const response = await fetch(effect.url, init);
       const headers = returnedHeaders(response, effect.responseHeaders);
       const success = (body: unknown): EffectOutcome => ({ kind: "Success", status: response.status, body, ...(headers !== undefined ? { headers } : {}) });
       try {
@@ -821,14 +813,11 @@ export class BrowserKernel {
     }
   }
 
-  // fetch() throws the same TypeError whether the request never left (DNS,
-  // refused, offline, a failed CORS preflight) or the connection dropped after
-  // the server had it — and Chromium may already have resent it. A throw is a
-  // confident Failure only when nothing can have changed: the method is safe,
-  // or the browser was offline when the request was made. Otherwise the
-  // outcome is unknown (protocol 1.4). An engine that negotiated 1.3 or
-  // earlier cannot decode connection-lost, so it hears the one unknown reason
-  // it can: the outcome stays safe, and only the reason is approximated.
+  // fetch() throws the same TypeError whether the request never left or the
+  // connection dropped after the server had it. A throw is a confident Failure
+  // only when nothing can have changed: the method is safe, or the browser was
+  // offline at the time. Otherwise the outcome is unknown (protocol 1.4); an
+  // engine that negotiated less hears the one unknown reason it can decode.
   #classifyAbort(controller: AbortController, method: HttpMethod, offlineAtDispatch: boolean): EffectOutcome {
     if (controller.signal.reason === "cancelled") return { kind: "Cancelled" };
     if (controller.signal.reason === "timeout") return { kind: "OutcomeUnknown", reason: "timeout-after-dispatch" };
@@ -868,17 +857,38 @@ const assertNeverEffect = (effect: never): never => {
 
 // --- Http protocol 1.3 helpers ------------------------------------------------
 
+// What fetch is given, or undefined for a request it would refuse to send: an
+// undecodable cookie, an illegal header, a malformed URL.
+function requestInit(document: Document, effect: HttpEffectRequest, signal: AbortSignal): RequestInit | undefined {
+  try {
+    const token = xsrfHeader(document, effect);
+    const init: RequestInit = {
+      method: effect.method,
+      signal,
+      headers: { ...((effect.response ?? "json") === "json" ? { accept: "application/json" } : {}), ...token, ...effect.headers },
+      // A followed redirect would carry the token to another origin.
+      ...(token !== undefined ? { redirect: "error" } : {}),
+      ...(effect.credentials !== undefined ? { credentials: effect.credentials } : {}),
+      ...(effect.body !== undefined ? { body: effect.body } : {}),
+    };
+    new Request(new URL(effect.url, document.baseURI), init);
+    return init;
+  } catch {
+    return undefined;
+  }
+}
+
 // The cookie-to-header XSRF binding: one named cookie's value into one named
-// header, and only for a same-origin URL, so a token never travels to another
-// origin. The value is never logged and never reaches the engine.
-function xsrfHeader(document: Document, effect: HttpEffectRequest): Readonly<Record<string, string>> {
-  if (effect.xsrf === undefined) return {};
+// header, only for a same-origin URL. The value is never logged and never
+// reaches the engine.
+function xsrfHeader(document: Document, effect: HttpEffectRequest): Readonly<Record<string, string>> | undefined {
+  if (effect.xsrf === undefined) return undefined;
   const origin = document.defaultView?.location.origin;
   const target = URL.canParse(effect.url, document.baseURI) ? new URL(effect.url, document.baseURI).origin : undefined;
-  if (origin === undefined || target !== origin) return {};
+  if (origin === undefined || target !== origin) return undefined;
   const wanted = `${effect.xsrf.cookie}=`;
   const found = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(wanted));
-  return found === undefined ? {} : { [effect.xsrf.header]: decodeURIComponent(found.slice(wanted.length)) };
+  return found === undefined ? undefined : { [effect.xsrf.header]: decodeURIComponent(found.slice(wanted.length)) };
 }
 
 // Exactly the response headers the request named, if the response has them.

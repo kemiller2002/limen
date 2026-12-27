@@ -169,23 +169,33 @@ against that form:
 const form = "form" in el ? (el as HTMLInputElement).form : null;
 if (trigger !== "submit" && form !== null) {
   const pending = this.#flushable.get(form) ?? [];
-  pending.push(fire);
+  pending.push({ element: el, read: () => this.#read(el, name, itemKey, null) });
   this.#flushable.set(form, pending);
 }
 ```
 
-On submit, those that belong in the form's data set fire first, in order,
-and are awaited:
+On submit, those that belong in the form's data set are all read, then sent
+first, in order, each one awaited:
 
 ```ts
 if (el instanceof HTMLFormElement) {
   if (!el.reportValidity()) return;
-  for (const entry of live.filter((candidate) => contributesToSubmission(candidate.element))) await entry.fire();
+  const edits = live.filter((entry) => contributesToSubmission(entry.element)).map((entry) => entry.read());
+  for (const edit of edits) if (!await this.#send(edit)) return;
 }
 ```
 
 So the engine receives `nameChanged`, `emailChanged`, *then* `submit` — each as
 a separate round trip.
+
+**Every field is read before any is sent.** The engine's answer to one field
+redraws the others from its own state, so reading them one by one would lose
+text typed but not yet reported. The values are those on the page when the form
+was submitted, as in a native submission.
+
+**If a field cannot be sent, the submit is not sent.** The engine would act on
+a value the user has since changed. The failure is reported to diagnostics as a
+`BridgeError`, and the user can submit again.
 
 **What is flushed follows the browser's own form data set** (#80): exactly
 the controls a native submission would send. An enabled `<input>`,

@@ -455,7 +455,7 @@ type HttpEffectRequest = {
   readonly response?: "json" | "text" | "base64" | "none";      // 1.3; absent = json
   readonly responseHeaders?: readonly string[];                 // 1.3
   readonly credentials?: "omit" | "same-origin" | "include";    // 1.3; absent = browser default
-  readonly xsrf?: { readonly cookie: string; readonly header: string }; // 1.3; same-origin only
+  readonly xsrf?: { readonly cookie: string; readonly header: string }; // 1.3; same-origin only, and refuses redirects
 };
 ```
 
@@ -489,7 +489,7 @@ type EffectOutcome =
 | --- | --- |
 | `Success` | a response arrived **and its body was read as the request asked** (`.json()` parsed, by default) — any status, including 500 |
 | `Failure { too-large, status }` | a `text` or `base64` body passed `MAX_HTTP_TEXT_BYTES` (8 MiB) |
-| `Failure { network }` | `fetch` threw and was not aborted, and nothing can have changed: the method is `GET`, `HEAD` or `OPTIONS`, or the browser was offline when the request was made. **No `status`** — nothing came back |
+| `Failure { network }` | `fetch` threw and was not aborted, and nothing can have changed: the method is `GET`, `HEAD` or `OPTIONS`, or the browser was offline when the request was made, or the request could not be built and `fetch` was never called. **No `status`** — nothing came back |
 | `OutcomeUnknown { connection-lost }` | protocol 1.4: `fetch` threw for `POST`, `PUT`, `PATCH` or `DELETE` while the browser was online. The server may have it, possibly twice. A 1.3 engine hears `timeout-after-dispatch` instead |
 | `Failure { invalid-response, status }` | a response arrived but would not decode. **Carries the status** |
 
@@ -661,7 +661,7 @@ The kernel's complete DOM surface.
 | `data-bind-<attr>="key"` | set attribute or property | see below |
 | `data-if="key"` | mount/unmount a `<template>` | **`<template>` only**; one root element; missing key ⇒ falsy |
 | `data-each="key"` | repeat a `<template>` | **`<template>` only**; **requires `data-key`** |
-| `data-key="field"` | item identity for `data-each` | must be stable and unique |
+| `data-key="field"` | item identity for `data-each` | must be stable and unique; a missing or repeated key refuses the projection |
 
 Default triggers: `<form>` → `submit` (with `preventDefault`);
 `<input>`/`<select>`/`<textarea>` → `change`; everything else → `click`.

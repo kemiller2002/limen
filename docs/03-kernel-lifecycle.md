@@ -176,14 +176,17 @@ When the trigger is `submit`, `#fire` does two things first:
 ```ts
 if (el instanceof HTMLFormElement) {
   if (!el.reportValidity()) return;                       // native validation gates everything
-  for (const entry of live.filter((candidate) => contributesToSubmission(candidate.element))) await entry.fire();
+  const edits = live.filter((entry) => contributesToSubmission(entry.element)).map((entry) => entry.read());
+  for (const edit of edits) if (!await this.#send(edit)) return;
 }
 ```
 
 Native HTML validation runs before the engine hears anything. Then every bound
 field inside the form that a native submission would include is dispatched
 *before* the submit event, so a field edited but never blurred still reaches the
-engine in time. Like the browser's form data set, that is enabled inputs,
+engine in time. All fields are read before the first is sent, because the
+engine's answer to one can redraw the others; and if one cannot be sent, the
+submit is not sent either. Like the browser's form data set, that is enabled inputs,
 selects and textareas, with checkboxes and radios only when checked, and never
 buttons — see [05 § the pending-field flush](05-events-and-dispatch.md#form-submission-the-pending-field-flush).
 
@@ -237,6 +240,7 @@ Classification is transport-level only — never business meaning:
 | --- | --- |
 | Response received and `.json()` parsed | `Success { status, body }` — *any* status, including 500 |
 | `fetch` threw, not aborted, for `GET`/`HEAD`/`OPTIONS`, or while the browser was offline | `Failure { reason: "network" }` |
+| The request could not be built, so `fetch` was never called (malformed URL, illegal header, undecodable `xsrf` cookie), any method | `Failure { reason: "network" }` |
 | `fetch` threw, not aborted, for `POST`/`PUT`/`PATCH`/`DELETE` while online | `OutcomeUnknown { reason: "connection-lost" }` (protocol 1.4; a 1.3 engine hears `timeout-after-dispatch`) |
 | Body was not valid JSON | `Failure { reason: "invalid-response", status }` — the status rides along, since a response *did* arrive |
 | Aborted with reason `"cancelled"` | `Cancelled` |

@@ -189,3 +189,4 @@
 | WI-0184 | Guardrail: run the UI conformance suite as a blocking step of the Pages build, pinned to ubuntu-24.04 for Playwright (GH-107; supersedes #109's WI-0174 which collided with main) | complete |  | medium |
 | WI-0185 | Adopt the shared Echelon release v2 contract (echelon.release/v2) for the npm package: release input, registry release-contract action in publish.yml, schema-validated in CI; supersedes PR #75 | complete |  | medium |
 | WI-0187 | Pin workflow actions to commits, in installed workflows too | complete |  | medium |
+| WI-0188 | Fix five kernel and renderer defects: XSRF token on redirects, text lost on submit, unsent requests, render time limit, repeated list keys | complete |  | high |

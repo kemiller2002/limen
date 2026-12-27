@@ -119,6 +119,64 @@ test("the round budget bounds an engine that never stops asking: rendered as it 
   assert.match(result.html, /<title[^>]*>busy<\/title>/);
 });
 
+// The time limit covers the whole render, not the gap between rounds (WI-0188).
+const TITLED = "<html><head><title data-text=\"title\">x</title></head><body></body></html>";
+const never = <T>(): Promise<T> => new Promise<T>(() => {});
+const asking = (effects: EngineToBrowserMessage["effects"], answer: () => Promise<EngineToBrowserMessage> = async () => ({ view: { title: "answered" }, effects: [], cancellations: [] })): EngineTransport => ({
+  start: async () => {},
+  dispatch: (message: BrowserToEngineMessage) => (message.kind === "Initialize" ? Promise.resolve({ view: { title: "waiting" }, effects, cancellations: [] }) : answer()),
+});
+const read = (id: string): EngineToBrowserMessage["effects"][number] => ({ kind: "Http", correlationId: id as CorrelationId, method: "GET", url: "/slow", timeoutMs: 3000 });
+const timed = async <T>(work: () => Promise<T>): Promise<{ readonly result: T; readonly ms: number }> => {
+  const from = performance.now();
+  return { result: await work(), ms: performance.now() - from };
+};
+
+test("the time limit bounds a slow request, a fetch that ignores its signal and an engine that stops answering", async () => {
+  const signals: AbortSignal[] = [];
+  const cases = [
+    { engine: asking([read("a"), read("b")]), fetch: (_url: string, init: { readonly signal: AbortSignal }) => new Promise<never>((_resolve, reject) => { signals.push(init.signal); init.signal.addEventListener("abort", () => reject(new Error("aborted"))); }) },
+    { engine: asking([read("a")]), fetch: () => never<never>() },
+    { engine: asking([read("a")]), fetch: async () => ({ status: 200, headers: { get: () => null }, text: () => never<string>() }) },
+    { engine: asking([read("a")], () => never()), fetch: async () => ({ status: 200, headers: { get: () => null }, text: async () => "{}" }) },
+  ];
+  const runs = await Promise.all(cases.map((options) => timed(() => renderRoute({ page: TITLED, url: `${ORIGIN}/`, timeoutMs: 100, ...options }))));
+  runs.forEach(({ result, ms }, index) => {
+    assert.ok(ms < 1100, `case ${index} took ${Math.round(ms)} ms`);
+    assert.equal(result.settled, false);
+    assert.match(result.html, /<title[^>]*>waiting<\/title>/, "the last projection is what is rendered");
+  });
+  assert.deepEqual(signals.map((signal) => signal.aborted), [true], "the open request is abandoned and the next one never starts");
+});
+
+test("an engine that gives no first projection within the time limit is an error: there is nothing to render", async () => {
+  const silent: readonly EngineTransport[] = [{ start: () => never(), dispatch: () => never() }, { start: async () => {}, dispatch: () => never() }];
+  const runs = await Promise.all(silent.map((engine) => timed(() => assert.rejects(renderRoute({ page: TITLED, engine, url: `${ORIGIN}/`, timeoutMs: 100 }), /gave no first projection within 100 ms/))));
+  runs.forEach(({ ms }) => assert.ok(ms < 1100));
+});
+
+test("a time limit of Infinity still means no limit", async () => {
+  const result = await renderRoute({ page: TITLED, engine: asking([read("a")]), url: `${ORIGIN}/`, timeoutMs: Number.POSITIVE_INFINITY, fetch: async () => { await settle(); return { status: 200, headers: { get: () => null }, text: async () => "{}" }; } });
+  assert.deepEqual([result.settled, result.view], [true, { title: "answered" }]);
+});
+
+test("on the server too, a write that was never sent is Failure{network}, and a repeated list key is an error", async () => {
+  const outcomes: unknown[] = [];
+  const engine: EngineTransport = {
+    start: async () => {},
+    dispatch: async (message: BrowserToEngineMessage) => {
+      if (message.kind === "EffectResult" && message.result.kind === "HttpResult") outcomes.push(message.result.outcome);
+      return { view: { title: "t" }, cancellations: [], effects: message.kind === "Initialize" ? [{ kind: "Http", correlationId: "w" as CorrelationId, method: "POST", url: "http://[bad", timeoutMs: 100 }] : [] };
+    },
+  };
+  await renderRoute({ page: TITLED, engine, url: `${ORIGIN}/`, fetch: catalogueFetch });
+  assert.deepEqual(outcomes, [{ kind: "Failure", reason: "network" }]);
+  assert.throws(
+    () => renderProjection(parse(`<ul><template data-each="rows" data-key="id"><li data-text="n"></li></template></ul>`), { rows: [{ id: "1", n: "a" }, { id: 1, n: "b" }] }, ORIGIN),
+    (error: unknown) => error instanceof ProjectionError && error.message === `data-each items repeat key field "id"`,
+  );
+});
+
 // --- static output -------------------------------------------------------------------------
 
 // scripts/smoke-packs.ts loads this page in Chromium. It is the renderer's

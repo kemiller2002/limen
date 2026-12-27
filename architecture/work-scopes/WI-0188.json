@@ -1,0 +1,23 @@
+{
+  "workItem": "WI-0188",
+  "reference": "Foundry campaign 2026-12, repository review: five reproduced defects in the Core kernel and the server renderer",
+  "placement": "Core kernel mechanism (src/kernel/browser-kernel.ts): redirects refused on a request carrying the XSRF header, the submit flush reads before it sends, an unsent request is a Failure, repeated data-each keys refuse the projection. Optional renderer (src/renderer): the time limit covers the whole render, and the same unsent-request and repeated-key rules. No contract, export, binding primitive or dependency change; within the Core budget.",
+  "guardrail": false,
+  "paths": [
+    "architecture/work-scopes/WI-0188.json",
+    "src/kernel/browser-kernel.ts",
+    "src/renderer/server.ts",
+    "src/renderer/render.ts",
+    "test/kernel.test.ts",
+    "test/http-profile.test.ts",
+    "test/http-unknown.test.ts",
+    "test/renderer.test.ts",
+    "test/browser/packs/core-http/**",
+    "test/browser/packs/core-form-controls/**",
+    "test/browser/servers/http.ts",
+    "docs/**",
+    "CHANGELOG.md"
+  ],
+  "expansions": [],
+  "recordedAfterCompletion": false
+}
